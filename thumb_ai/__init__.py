@@ -11,6 +11,13 @@ __author__ = "Gaurav Gautam <ggraipurchor@gmail.com>"
 from .trajectory import Trajectory, TrajectoryPoint
 from .tcv import TCVCalculator, ComputeProfile, TCVEstimate
 from .recommendation import RecommendationEngine, Decision, Recommendation
+from .scaling import (
+    FitResult,
+    PowerLawModel,
+    AsymptoticPowerLawModel,
+    ExponentialDecayModel,
+    ScalingLawSelector,
+)
 
 __all__ = [
     "Trajectory",
@@ -21,4 +28,9 @@ __all__ = [
     "RecommendationEngine",
     "Decision",
     "Recommendation",
+    "FitResult",
+    "PowerLawModel",
+    "AsymptoticPowerLawModel",
+    "ExponentialDecayModel",
+    "ScalingLawSelector",
 ]

@@ -5,10 +5,11 @@ Training Continuation Value (TCV) mathematical formulation and trajectory fittin
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from typing import Optional, Tuple
+from dataclasses import dataclass, field
+from typing import Dict, Optional, Tuple
 import numpy as np
 
+from .scaling import FitResult, ScalingLawSelector
 from .trajectory import Trajectory
 
 
@@ -37,6 +38,9 @@ class TCVEstimate:
     fit_r2: float
     current_performance: float
     projected_performance: float
+    model_name: str = "Power Law"
+    rmse: float = 0.0
+    params: Dict[str, float] = field(default_factory=dict)
     currency: str = "USD"
 
 
@@ -127,19 +131,27 @@ class TCVCalculator:
         curr_val = arr_vals[-1]
         target_step = curr_step + max(1, horizon_steps)
 
-        # Fit curve
-        a, b, r2 = self._fit_learning_curve(arr_steps, arr_vals)
+        # Fit optimal neural scaling law
+        best_fit = ScalingLawSelector.fit_best(arr_steps, arr_vals)
+        r2 = best_fit.r2
+        model_name = best_fit.model_name
+        rmse = best_fit.rmse
+        params = best_fit.params
 
-        if b > 0:
-            # Proper decay
-            projected_val = float(a * (target_step ** (-b)))
+        # If fit R2 is decent, use scaling extrapolation; otherwise extrapolate recent trend
+        if r2 >= 0.3:
+            projected_val = float(best_fit.predict(target_step))
         else:
-            # Flat or diverging loss: extrapolate recent slope
+            # Diverging or noisy trajectory: extrapolate recent slope
             lookback = min(len(arr_steps), 5)
             dx = arr_steps[-1] - arr_steps[-lookback]
             dy = arr_vals[-1] - arr_vals[-lookback]
             slope = dy / max(dx, 1.0)
             projected_val = float(curr_val + slope * horizon_steps)
+
+        # Physical safety guard: loss cannot go negative unless metric allows it
+        if not higher_is_better and "loss" in metric_key.lower():
+            projected_val = max(0.0, projected_val)
 
         if not higher_is_better:
             # Lower is better (e.g. loss): improvement = curr_val - projected_val
@@ -167,4 +179,7 @@ class TCVCalculator:
             fit_r2=r2,
             current_performance=float(curr_val),
             projected_performance=float(projected_val),
+            model_name=model_name,
+            rmse=rmse,
+            params=params,
         )
