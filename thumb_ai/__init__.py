@@ -31,6 +31,13 @@ from .hardware import (
     HardwareSpec,
     REGIONAL_CARBON_INTENSITY,
 )
+from .diagnostics import (
+    DiagnosticFinding,
+    PathologyType,
+    Severity,
+    TrajectoryDiagnostics,
+    TrajectoryHealthReport,
+)
 
 __all__ = [
     "Trajectory",
@@ -55,4 +62,9 @@ __all__ = [
     "HARDWARE_PRESETS",
     "HardwareSpec",
     "REGIONAL_CARBON_INTENSITY",
+    "DiagnosticFinding",
+    "PathologyType",
+    "Severity",
+    "TrajectoryDiagnostics",
+    "TrajectoryHealthReport",
 ]
