@@ -2,119 +2,59 @@
 
 ### Compute-Aware Training Continuation Intelligence for ML, DL & LLM Training
 
-> **Should I continue training, stop, or change my training strategy?**
+> **"Should I continue training, stop, or change my learning rate?"**
 
-Thumb-AI is an AI-powered training intelligence platform that analyzes model training trajectories and estimates whether additional training is likely to provide enough performance improvement to justify its computational cost.
+Thumb-AI is a compute-aware training continuation intelligence engine that analyzes model training trajectories in real time. It predicts whether additional training will produce enough performance improvement to justify its computational expense, thermal load, and carbon footprint.
 
-Instead of simply answering:
-
+Instead of answering the static question:
 > **"How many epochs should I train?"**
 
-Thumb-AI answers the more practical question:
-
-> **"Is additional training worth it?"**
-
----
-
-## 🚀 Why Thumb-AI?
-
-Choosing the number of training epochs is often based on:
-
-- Fixed epoch counts
-- Trial and error
-- Manual inspection of training curves
-- Basic early stopping
-- Experience-based rules
-
-These approaches can lead to:
-
-- ❌ Under-training
-- ❌ Overfitting
-- ❌ Wasted GPU/CPU time
-- ❌ Unnecessary energy consumption
-- ❌ Missing the best checkpoint
-- ❌ Training longer without meaningful improvement
-
-Thumb-AI analyzes the **entire training trajectory** and estimates what is likely to happen if training continues.
+Thumb-AI answers the practical, economic question:
+> **"Is additional training worth it, where is the optimal stopping frontier, and what will it cost?"**
 
 ---
 
-# 🎯 Core Research Idea
+## ⚡ Key Highlights
 
-## Training Continuation Value — TCV
+- 📈 **Asymptotic Neural Scaling Models**: Fits multi-parametric neural scaling laws (Asymptotic Power Law with irreducible loss floor $L_\infty$, Exponential Decay, and classic Kaplan/Chinchilla power laws) selected via AIC/BIC.
+- 🎯 **Pareto Optimal Stopping Frontier ($H^*$)**: Identifies the exact checkpoint where marginal loss reduction drops below your economic threshold, calculating **Return on Compute Investment (ROCI)**.
+- 🔮 **95% Confidence Prediction Intervals**: Quantifies statistical uncertainty on future trajectory bounds and calculates the empirical probability of improvement.
+- 🖥️ **Interactive Web Studio**: Built-in zero-dependency web dashboard (`thumb-ai dashboard`) with responsive loss curves, interactive GPU cost/hardware sliders, scenario sandboxes, and exportable JSON reports.
+- ⚡ **Hardware & Carbon Intelligence**: Built-in specs for NVIDIA H100 SXM5, A100, L40S, RTX 4090, Google TPU v5e/v5p, and Apple Silicon, with regional grid carbon intensity tracking ($kg CO_2eq$, PUE, and energy in $kWh$).
+- 🩺 **Training Instability Diagnostics**: Automatically detects loss spikes, gradient explosions, generalization gaps/overfitting, and learning rate plateaus, recommending safe rollback checkpoints.
+- 🔌 **Seamless Framework Integrations**: Drop-in callbacks for Hugging Face `Trainer` (`ThumbAICallback`), native PyTorch training loops (`ThumbAITracker`), and parsers for WandB and TensorBoard logs.
 
-Thumb-AI introduces a compute-aware decision metric called:
+---
 
-### **Training Continuation Value (TCV)**
+## 📐 Mathematical Formulation
 
-Conceptually:
-
+### 1. Training Continuation Value (TCV)
 \[
-TCV =
-\frac{\mathbb{E}[\Delta Performance]}
-{\mathbb{E}[\Delta Compute\ Cost]}
+TCV = \frac{\mathbb{E}[\Delta \text{Performance}]}{\mathbb{E}[\Delta \text{Compute Cost}]}
 \]
 
 Where:
+- $\mathbb{E}[\Delta \text{Performance}]$: Expected improvement derived from the best-fit asymptotic neural scaling law over horizon $H$.
+- $\mathbb{E}[\Delta \text{Compute Cost}]$: Expected monetary cost ($USD) based on hardware accelerator TDP, GPU cluster size, and cloud pricing.
 
-- `E[ΔPerformance]` = expected improvement from continuing training
-- `E[ΔCompute Cost]` = expected additional computational cost
+### 2. Asymptotic Scaling Law with Irreducible Loss
+Real loss trajectories approach an irreducible entropy floor rather than zero:
+\[
+L(t) = L_\infty + \alpha \cdot t^{-\beta}
+\]
+Thumb-AI estimates $L_\infty \ge 0$, scale $\alpha$, and decay exponent $\beta$ using regularized non-linear least squares, preventing unphysical negative loss extrapolations.
 
-The objective is not simply to maximize training time or minimize epochs.
-
-Instead:
-
-> **Maximize useful model improvement per unit of additional computation.**
-
----
-
-# 🔥 What Makes Thumb-AI Different?
-
-Traditional early stopping asks:
-
-> "Has validation performance stopped improving?"
-
-Thumb-AI asks:
-
-> "If I continue training, how much improvement can I reasonably expect, how much will it cost, and is that improvement worth it?"
-
-### Traditional Approach
-
-```text
-Training
-   ↓
-Validation Metric
-   ↓
-No Improvement
-   ↓
-STOP
-```
-
-### Thumb-AI Decision Framework
-
-```text
-Training Run
-   ↓
-Log Checkpoints (Loss, Step, Compute Time)
-   ↓
-Trajectory Modeling & Power-Law Fit
-   ↓
-Calculate TCV = E[ΔPerformance] / E[ΔCompute Cost]
-   ↓
-Evaluate Decision:
-  ├── [CONTINUE]        High expected performance return per dollar
-  ├── [CHECKPOINT_NOW]  Validation divergence / overfitting detected
-  ├── [ADJUST_LR]       Plateau observed under high learning rate
-  └── [STOP]            Diminishing marginal returns below economic threshold
-```
+### 3. Pareto Optimal Stopping Frontier ($t^*$)
+Continues training until the marginal rate of return reaches the economic threshold $\lambda$:
+\[
+\frac{d L(t)}{d C(t)} = \frac{\alpha \beta t^{-(\beta+1)}}{\text{Cost per Step}} < \lambda
+\]
 
 ---
 
-## 💻 Installation & Quickstart
+## 🚀 Quickstart
 
 ### 1. Installation
-
-Install directly in your Python environment:
 
 ```bash
 git clone https://github.com/ggthedeveloper/Thumb-AI.git
@@ -122,56 +62,144 @@ cd Thumb-AI
 pip install -e .
 ```
 
-### 2. Command Line Interface
+### 2. Launch Interactive Web Studio
 
-Analyze training trajectories from a CSV or JSON file:
+Launch the zero-dependency interactive dashboard:
 
 ```bash
-# Analyze a CSV file for the next 500 steps
-thumb-ai analyze examples/sample_training.csv --horizon 500 --gpu-cost 2.50
+thumb-ai dashboard --port 8501
+```
+Open [http://localhost:8501](http://localhost:8501) in your browser to interactively test scenarios, adjust GPU counts, tweak horizon sliders, inspect 95% confidence intervals, and upload training logs.
 
-# Output machine-readable JSON for automated training pipelines
-thumb-ai analyze examples/sample_training.csv --json
+---
 
-# Run synthetic simulations across different training dynamics
+## 💻 Command Line Interface
+
+```bash
+# 1. Analyze training logs with optimal stopping frontier and carbon tracking
+thumb-ai analyze examples/llama3_pretrain_7b.csv --horizon 2000 --gpu-cost 3.65 --hardware "NVIDIA H100 SXM5 80GB"
+
+# 2. Render ASCII trajectory curve directly in your terminal
+thumb-ai plot examples/llama3_pretrain_7b.csv --horizon 1000
+
+# 3. Diagnose training pathologies (loss spikes, overfitting, plateaus)
+thumb-ai diagnose examples/loss_spike_destabilization.csv
+
+# 4. Compare multiple training runs side-by-side
+thumb-ai compare examples/sample_training.csv examples/llama3_pretrain_7b.csv examples/loss_spike_destabilization.csv
+
+# 5. Inspect hardware accelerator profiles and cloud costs
+thumb-ai hardware
+
+# 6. Run synthetic simulations across different training dynamics
 thumb-ai simulate --scenario converging
 thumb-ai simulate --scenario overfitting
 thumb-ai simulate --scenario plateau
 ```
 
-### 3. Python API
+---
+
+## 🔌 Framework Integrations
+
+### Hugging Face Transformers
+
+Integrate directly into any Hugging Face `Trainer` run with automated continuation monitoring:
 
 ```python
-from thumb_ai import Trajectory, ComputeProfile, TCVCalculator, RecommendationEngine
+from transformers import Trainer, TrainingArguments
+from thumb_ai.integrations import ThumbAICallback
 
-# Load training logs
-traj = Trajectory.from_csv("examples/sample_training.csv")
-
-# Set up your hardware profile
-profile = ComputeProfile(
-    hardware_name="NVIDIA A100-SXM4-80GB",
-    cost_per_gpu_hour=2.50,
-    num_gpus=1
+thumb_callback = ThumbAICallback(
+    horizon_steps=500,
+    gpu_cost_per_hour=3.65,       # NVIDIA H100
+    num_gpus=8,                   # Distributed cluster
+    auto_stop=True,               # Automatically halt if returns diminish or loss diverges
+    check_interval_steps=100,
+    save_report_path="reports/training_continuation.json"
 )
 
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=dataset,
+    callbacks=[thumb_callback]
+)
+trainer.train()
+```
+
+### Native PyTorch Training Loops
+
+```python
+from thumb_ai.integrations import ThumbAITracker
+
+tracker = ThumbAITracker(
+    horizon_steps=500,
+    gpu_cost_per_hour=2.50,
+    auto_stop=True
+)
+
+for step, batch in enumerate(train_dataloader):
+    loss = model(batch)
+    loss.backward()
+    optimizer.step()
+
+    if step % 50 == 0:
+        res = tracker.log(step=step, train_loss=loss.item(), val_loss=val_loss)
+        if res and res.should_stop:
+            print(f"Thumb-AI halted training: {res.recommendation.headline}")
+            break
+```
+
+---
+
+## 🐍 Python API Reference
+
+```python
+from thumb_ai import (
+    Trajectory,
+    ComputeProfile,
+    TCVCalculator,
+    RecommendationEngine,
+    FrontierAnalyzer,
+    CarbonTracker,
+    TrajectoryDiagnostics,
+)
+
+# 1. Load trajectory
+traj = Trajectory.from_csv("examples/llama3_pretrain_7b.csv")
+
+# 2. Compute profile & TCV evaluation
+profile = ComputeProfile(hardware_name="NVIDIA H100 SXM5 80GB", cost_per_gpu_hour=3.65, num_gpus=8)
 calc = TCVCalculator(profile)
 engine = RecommendationEngine(calculator=calc)
+rec = engine.evaluate(traj, horizon_steps=1000)
 
-# Evaluate continuation value for the next 500 steps
-rec = engine.evaluate(traj, horizon_steps=500, metric_key="val_loss")
+print(f"Decision:     {rec.action.value} ({rec.confidence * 100:.1f}%)")
+print(f"Expected Gain: {rec.tcv.expected_delta_performance:.4f}")
+print(f"Projected Cost: ${rec.tcv.expected_delta_compute_cost:.2f}")
 
-print(f"Decision:           {rec.action.value}")
-print(f"Confidence:         {rec.confidence * 100:.1f}%")
-print(f"Expected Gain:      {rec.tcv.expected_delta_performance:.4f}")
-print(f"Expected Cost:      ${rec.tcv.expected_delta_compute_cost:.2f} USD")
-print(f"Suggested Action:   {rec.suggested_action}")
+# 3. Optimal stopping frontier
+analyzer = FrontierAnalyzer()
+cost_per_step = calc._estimate_cost_per_step(traj)
+frontier = analyzer.analyze_frontier(traj, cost_per_step=cost_per_step)
+print(f"Optimal Stopping Checkpoint: Step {frontier.optimal_stop_step} (ROCI: {frontier.return_on_compute_investment:.4f})")
+
+# 4. Carbon tracking
+tracker = CarbonTracker(hardware_name="NVIDIA H100 SXM5 80GB", num_devices=8, region="us-west-oregon")
+impact = tracker.compute_impact(duration_hours=frontier.recommended_horizon * (0.8 / 3600.0))
+print(f"Carbon Emissions: {impact.carbon_emissions_kg:.2f} kg CO2eq")
+
+# 5. Pathology diagnostics
+diagnostics = TrajectoryDiagnostics()
+health = diagnostics.analyze(traj)
+print(f"Trajectory Health: {health.overall_health}")
 ```
 
 ---
 
 ## 🧪 Testing
 
-Thumb-AI is built with high reliability and zero external tracking. Run the comprehensive test suite with:
+Thumb-AI is rigorously tested with zero external tracking:
 
 ```bash
 pytest -v
@@ -180,4 +208,4 @@ pytest -v
 ---
 
 ### Developed by
-Gaurav Gautam
+**Gaurav Gautam** ([@ggthedeveloper](https://github.com/ggthedeveloper))

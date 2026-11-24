@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "thumb-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compute-Aware Training Continuation Intelligence for ML, DL & LLM Training"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,7 +12,19 @@ authors = [
     { name = "Gaurav Gautam", email = "ggraipurchor@gmail.com" }
 ]
 license = { text = "MIT" }
-keywords = ["machine-learning", "deep-learning", "training-continuation", "compute-efficiency", "tcv", "llm-training"]
+keywords = [
+    "machine-learning",
+    "deep-learning",
+    "training-continuation",
+    "compute-efficiency",
+    "tcv",
+    "llm-training",
+    "neural-scaling-laws",
+    "optimal-stopping",
+    "green-ai",
+    "carbon-tracking",
+    "huggingface-trainer"
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -36,6 +48,9 @@ dev = [
 
 [project.scripts]
 thumb-ai = "thumb_ai.cli:main"
+
+[tool.setuptools.package-data]
+"thumb_ai.dashboard.static" = ["*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
