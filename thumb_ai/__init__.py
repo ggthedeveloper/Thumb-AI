@@ -24,6 +24,13 @@ from .frontier import (
     TrajectoryConfidenceInterval,
     FrontierPoint,
 )
+from .hardware import (
+    CarbonTracker,
+    EnvironmentalImpact,
+    HARDWARE_PRESETS,
+    HardwareSpec,
+    REGIONAL_CARBON_INTENSITY,
+)
 
 __all__ = [
     "Trajectory",
@@ -43,4 +50,9 @@ __all__ = [
     "OptimalStoppingFrontier",
     "TrajectoryConfidenceInterval",
     "FrontierPoint",
+    "CarbonTracker",
+    "EnvironmentalImpact",
+    "HARDWARE_PRESETS",
+    "HardwareSpec",
+    "REGIONAL_CARBON_INTENSITY",
 ]
