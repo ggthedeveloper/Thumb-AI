@@ -38,6 +38,12 @@ from .diagnostics import (
     TrajectoryDiagnostics,
     TrajectoryHealthReport,
 )
+from .integrations import (
+    ThumbAICallback,
+    ThumbAITracker,
+    load_hf_trainer_state,
+    load_wandb_history,
+)
 
 __all__ = [
     "Trajectory",
@@ -67,4 +73,8 @@ __all__ = [
     "Severity",
     "TrajectoryDiagnostics",
     "TrajectoryHealthReport",
+    "ThumbAICallback",
+    "ThumbAITracker",
+    "load_hf_trainer_state",
+    "load_wandb_history",
 ]
