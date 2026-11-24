@@ -1,0 +1,12 @@
+[
+  {"step": 200, "train_loss": 1.842, "val_loss": 1.895, "learning_rate": 0.0001, "time_seconds": 180.0},
+  {"step": 400, "train_loss": 1.412, "val_loss": 1.468, "learning_rate": 0.0001, "time_seconds": 360.0},
+  {"step": 600, "train_loss": 1.095, "val_loss": 1.154, "learning_rate": 0.00009, "time_seconds": 540.0},
+  {"step": 800, "train_loss": 0.852, "val_loss": 0.942, "learning_rate": 0.00008, "time_seconds": 720.0},
+  {"step": 1000, "train_loss": 0.671, "val_loss": 0.811, "learning_rate": 0.00007, "time_seconds": 900.0},
+  {"step": 1200, "train_loss": 0.528, "val_loss": 0.765, "learning_rate": 0.00006, "time_seconds": 1080.0},
+  {"step": 1400, "train_loss": 0.412, "val_loss": 0.798, "learning_rate": 0.00005, "time_seconds": 1260.0},
+  {"step": 1600, "train_loss": 0.320, "val_loss": 0.865, "learning_rate": 0.00004, "time_seconds": 1440.0},
+  {"step": 1800, "train_loss": 0.245, "val_loss": 0.952, "learning_rate": 0.00003, "time_seconds": 1620.0},
+  {"step": 2000, "train_loss": 0.185, "val_loss": 1.084, "learning_rate": 0.00002, "time_seconds": 1800.0}
+]
