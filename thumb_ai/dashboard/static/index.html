@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thumb-AI — Training Continuation Intelligence Studio</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111726;
+      --card-border: #1f2a40;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.2);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { font-size: 32px; }
+    .logo-title { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo-badge {
+      background: var(--accent-glow);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(56,189,248,0.3);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    select, input[type="range"], input[type="file"] {
+      width: 100%;
+      background: #1a2234;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+      font-size: 14px;
+    }
+    .slider-val {
+      float: right;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .scenario-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      background: #1a2333;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #26334a; border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: #090d16; font-weight: 600; }
+    .decision-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      border: 1px solid transparent;
+    }
+    .decision-pill {
+      font-size: 22px;
+      font-weight: 800;
+      padding: 6px 16px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+    }
+    .decision-CONTINUE { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+    .decision-CHECKPOINT_NOW { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow); }
+    .decision-ADJUST_LR { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
+    .decision-STOP { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: #151d2f;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .kpi-title { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .chart-container {
+      position: relative;
+      background: #0d121e;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 24px;
+      height: 380px;
+    }
+    canvas { width: 100%; height: 100%; }
+    .findings-list { list-style: none; }
+    .finding-item {
+      padding: 12px;
+      border-radius: 6px;
+      background: #141c2d;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--accent);
+      font-size: 13px;
+    }
+    .finding-CRITICAL { border-left-color: var(--red); }
+    .finding-WARNING { border-left-color: var(--yellow); }
+    .drop-zone {
+      border: 2px dashed var(--card-border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .drop-zone:hover { border-color: var(--accent); color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo-area">
+      <span class="logo-icon">🧠</span>
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="logo-title">Thumb-AI</span>
+          <span class="logo-badge">Interactive Studio v0.2.0</span>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted)">Compute-Aware Training Continuation Intelligence</p>
+      </div>
+    </div>
+    <div>
+      <span style="font-size:12px; color:var(--text-muted); margin-right:12px;">Engine: Multi-Parametric Neural Scaling + Optimal Stopping Frontier</span>
+      <button class="btn" onclick="exportReport()">Export JSON Report</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Sidebar Controls -->
+    <div>
+      <div class="card">
+        <div class="card-title">Training Scenarios</div>
+        <div class="scenario-btns">
+          <button class="btn active" id="btn-llama" onclick="loadScenario('llama')">Llama 3 Pretrain</button>
+          <button class="btn" id="btn-overfit" onclick="loadScenario('overfitting')">Overfitting</button>
+          <button class="btn" id="btn-spike" onclick="loadScenario('loss_spike')">Loss Spike</button>
+          <button class="btn" id="btn-plateau" onclick="loadScenario('plateau')">Plateau</button>
+        </div>
+        <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+          <span>Drag & drop CSV/JSON training logs or click to browse</span>
+          <input type="file" id="file-input" style="display:none" onchange="handleFileUpload(event)">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Compute & Hardware Profile</div>
+        <div class="form-group">
+          <label>Accelerator Model</label>
+          <select id="sel-hw" onchange="onHardwareChange()">
+            <option value="NVIDIA H100 SXM5 80GB">NVIDIA H100 SXM5 80GB ($3.65/hr)</option>
+            <option value="NVIDIA A100 SXM4 80GB" selected>NVIDIA A100 SXM4 80GB ($2.50/hr)</option>
+            <option value="NVIDIA L40S 48GB">NVIDIA L40S 48GB ($1.65/hr)</option>
+            <option value="NVIDIA RTX 4090 24GB">NVIDIA RTX 4090 24GB ($0.74/hr)</option>
+            <option value="Google TPU v5e">Google TPU v5e ($1.20/hr)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Number of Accelerators: <span class="slider-val" id="val-gpus">1</span></label>
+          <input type="range" id="rng-gpus" min="1" max="64" value="1" oninput="updateSliders()">
+        </div>
+        <div class="form-group">
+          <label>Cost per GPU Hour ($ USD): <span class="slider-val" id="val-cost">$2.50</span></label>
+          <input type="range" id="rng-cost" min="0.10" max="15.00" step="0.05" value="2.50" oninput="updateSliders()">
+        </div>
+        <div class="form-group">
+          <label>Datacenter Region (Grid Carbon)</label>
+          <select id="sel-region" onchange="updateAnalysis()">
+            <option value="us-west-oregon">US West Oregon (Hydro, 98 g/kWh)</option>
+            <option value="us-east-virginia">US East Virginia (379 g/kWh)</option>
+            <option value="eu-north-sweden">EU North Sweden (Ultra-clean, 22 g/kWh)</option>
+            <option value="global-average" selected>Global Grid Average (420 g/kWh)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Continuation Horizon: <span class="slider-val" id="val-horizon">500 steps</span></label>
+          <input type="range" id="rng-horizon" min="100" max="4000" step="100" value="500" oninput="updateSliders()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Analytics Pane -->
+    <div>
+      <div id="decision-banner" class="decision-banner decision-CONTINUE">
+        <div>
+          <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; opacity:0.8;">Thumb-AI Recommendation</div>
+          <div id="banner-action" class="decision-pill decision-CONTINUE">CONTINUE</div>
+          <div id="banner-headline" style="font-weight:600; margin-top:6px;">High expected performance return per dollar</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px; opacity:0.8;">Model Confidence</div>
+          <div id="banner-conf" style="font-size:28px; font-weight:800;">94.2%</div>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-title">Expected Gain (ΔLoss)</div>
+          <div class="kpi-value" id="kpi-gain">0.0842</div>
+          <div class="kpi-sub" id="kpi-model">Fit: Asymptotic Power Law</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Projected Compute Cost</div>
+          <div class="kpi-value" id="kpi-cost">$1.74</div>
+          <div class="kpi-sub" id="kpi-cost-sub">Across 500 steps</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Optimal Stop (Frontier)</div>
+          <div class="kpi-value" id="kpi-stop">Step 2,800</div>
+          <div class="kpi-sub" id="kpi-roci">ROCI: 0.048 / USD</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Carbon Footprint</div>
+          <div class="kpi-value" id="kpi-carbon">0.42 kg</div>
+          <div class="kpi-sub" id="kpi-energy">Energy: 1.12 kWh</div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pathology & Anomaly Diagnostics</div>
+        <ul id="findings-list" class="findings-list">
+          <li class="finding-item">Evaluating training dynamics...</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentScenario = 'llama';
+    let currentData = null;
+    let customRecords = null;
+
+    async function loadScenario(name) {
+      currentScenario = name;
+      customRecords = null;
+      document.querySelectorAll('.scenario-btns .btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${name.replace('_', '')}`) || document.getElementById(`btn-${name}`);
+      if (activeBtn) activeBtn.classList.add('active');
+      await updateAnalysis();
+    }
+
+    function onHardwareChange() {
+      const hw = document.getElementById('sel-hw').value;
+      const costMap = {
+        'NVIDIA H100 SXM5 80GB': 3.65,
+        'NVIDIA A100 SXM4 80GB': 2.50,
+        'NVIDIA L40S 48GB': 1.65,
+        'NVIDIA RTX 4090 24GB': 0.74,
+        'Google TPU v5e': 1.20
+      };
+      if (costMap[hw]) {
+        document.getElementById('rng-cost').value = costMap[hw];
+        document.getElementById('val-cost').innerText = `$${costMap[hw].toFixed(2)}`;
+      }
+      updateAnalysis();
+    }
+
+    function updateSliders() {
+      const gpus = document.getElementById('rng-gpus').value;
+      const cost = parseFloat(document.getElementById('rng-cost').value).toFixed(2);
+      const horizon = document.getElementById('rng-horizon').value;
+      document.getElementById('val-gpus').innerText = gpus;
+      document.getElementById('val-cost').innerText = `$${cost}`;
+      document.getElementById('val-horizon').innerText = `${horizon} steps`;
+      updateAnalysis();
+    }
+
+    async function updateAnalysis() {
+      const gpus = document.getElementById('rng-gpus').value;
+      const cost = document.getElementById('rng-cost').value;
+      const horizon = document.getElementById('rng-horizon').value;
+      const hw = document.getElementById('sel-hw').value;
+      const region = document.getElementById('sel-region').value;
+
+      let res;
+      if (customRecords) {
+        res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            records: customRecords,
+            horizon: parseInt(horizon),
+            gpu_cost: parseFloat(cost),
+            num_gpus: parseInt(gpus),
+            hardware: hw,
+            region: region
+          })
+        }).then(r => r.json());
+      } else {
+        const url = `/api/scenario/${currentScenario}?horizon=${horizon}&gpu_cost=${cost}&num_gpus=${gpus}&hardware=${encodeURIComponent(hw)}&region=${region}`;
+        res = await fetch(url).then(r => r.json());
+      }
+
+      currentData = res;
+      renderDashboard(res);
+    }
+
+    function renderDashboard(data) {
+      if (!data || data.status !== 'success') return;
+
+      // Banner & Action
+      const banner = document.getElementById('decision-banner');
+      const actionPill = document.getElementById('banner-action');
+      banner.className = `decision-banner decision-${data.decision}`;
+      actionPill.className = `decision-pill decision-${data.decision}`;
+      actionPill.innerText = data.decision;
+      document.getElementById('banner-headline').innerText = data.headline;
+      document.getElementById('banner-conf').innerText = `${data.confidence}%`;
+
+      // KPIs
+      document.getElementById('kpi-gain').innerText = data.tcv.expected_gain.toFixed(4);
+      document.getElementById('kpi-model').innerText = `Fit: ${data.tcv.model_name} (R²=${data.tcv.fit_r2})`;
+      document.getElementById('kpi-cost').innerText = `$${data.tcv.expected_cost_usd.toFixed(2)}`;
+      document.getElementById('kpi-stop').innerText = `Step ${data.frontier.optimal_stop_step}`;
+      document.getElementById('kpi-roci').innerText = `ROCI: ${data.frontier.roci.toFixed(4)} / $`;
+      document.getElementById('kpi-carbon').innerText = `${data.environmental.projected_additional.carbon_emissions_kg} kg`;
+      document.getElementById('kpi-energy').innerText = `Energy: ${data.environmental.projected_additional.energy_kwh} kWh`;
+
+      // Findings
+      const list = document.getElementById('findings-list');
+      list.innerHTML = '';
+      if (!data.health.findings || data.health.findings.length === 0) {
+        list.innerHTML = '<li class="finding-item" style="border-left-color:var(--green)">Healthy training dynamics. No loss spikes or overfitting detected.</li>';
+      } else {
+        data.health.findings.forEach(f => {
+          const li = document.createElement('li');
+          li.className = `finding-item finding-${f.severity}`;
+          li.innerHTML = `<strong>${f.title}</strong>: ${f.detail}<br><span style="color:var(--text-muted); font-size:12px;">Mitigation: ${f.mitigation}</span>`;
+          list.appendChild(li);
+        });
+      }
+
+      renderChart(data);
+    }
+
+    function renderChart(data) {
+      const canvas = document.getElementById('chart');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padL = 60, padR = 40, padT = 30, padB = 40;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const histSteps = data.trajectory_data.steps;
+      const histLoss = data.trajectory_data.val_loss.map((v, i) => v !== null ? v : data.trajectory_data.train_loss[i]);
+      const ci = data.frontier.confidence_interval;
+
+      const allSteps = [...histSteps, ...(ci ? ci.steps : [])];
+      const allVals = [...histLoss, ...(ci ? [...ci.median, ...ci.upper_95, ...ci.lower_95] : [])];
+
+      const minX = Math.min(...allSteps);
+      const maxX = Math.max(...allSteps);
+      const minY = Math.max(0, Math.min(...allVals) * 0.9);
+      const maxY = Math.max(...allVals) * 1.1;
+
+      const toX = s => padL + ((s - minX) / (maxX - minX)) * (w - padL - padR);
+      const toY = v => padT + (1 - (v - minY) / (maxY - minY)) * (h - padT - padB);
+
+      // Draw Grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = padT + (i / 5) * (h - padT - padB);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+
+        const v = maxY - (i / 5) * (maxY - minY);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(v.toFixed(2), 15, y + 4);
+      }
+
+      // Draw Confidence Band (95%)
+      if (ci && ci.steps.length > 0) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(toX(ci.steps[0]), toY(ci.upper_95[0]));
+        for (let i = 1; i < ci.steps.length; i++) {
+          ctx.lineTo(toX(ci.steps[i]), toY(ci.upper_95[i]));
+        }
+        for (let i = ci.steps.length - 1; i >= 0; i--) {
+          ctx.lineTo(toX(ci.steps[i]), toY(ci.lower_95[i]));
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Projected Median Line
+        ctx.strokeStyle = '#38bdf8';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(toX(histSteps[histSteps.length - 1]), toY(histLoss[histLoss.length - 1]));
+        for (let i = 0; i < ci.steps.length; i++) {
+          ctx.lineTo(toX(ci.steps[i]), toY(ci.median[i]));
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Historical Loss Line
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < histSteps.length; i++) {
+        const x = toX(histSteps[i]);
+        const y = toY(histLoss[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Optimal Stop Marker
+      if (data.frontier.optimal_stop_step) {
+        const optX = toX(data.frontier.optimal_stop_step);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(optX, padT);
+        ctx.lineTo(optX, h - padB);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(`Optimal Stop: ${data.frontier.optimal_stop_step}`, optX + 4, padT + 14);
+      }
+
+      // Legend
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(w - 240, 10, 10, 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Historical Loss', w - 225, 19);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(w - 140, 10, 10, 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('Projected (95% CI)', w - 125, 19);
+    }
+
+    function exportReport() {
+      if (!currentData) return;
+      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thumb_ai_report_${Date.now()}.json`;
+      a.click();
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const text = evt.target.result;
+        try {
+          if (file.name.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            customRecords = Array.isArray(parsed) ? parsed : (parsed.points || []);
+          } else {
+            // Simple CSV parser
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            customRecords = [];
+            for (let i = 1; i < lines.length; i++) {
+              const vals = lines[i].split(',').map(v => v.trim());
+              const row = {};
+              headers.forEach((h, idx) => row[h] = vals[idx]);
+              customRecords.push(row);
+            }
+          }
+          document.querySelectorAll('.scenario-btns .btn').forEach(b => b.classList.remove('active'));
+          updateAnalysis();
+        } catch (err) {
+          alert('Failed to parse file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+      loadScenario('llama');
+    });
+  </script>
+</body>
+</html>

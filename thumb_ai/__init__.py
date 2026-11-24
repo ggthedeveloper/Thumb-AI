@@ -44,6 +44,7 @@ from .integrations import (
     load_hf_trainer_state,
     load_wandb_history,
 )
+from .dashboard import run_dashboard
 
 __all__ = [
     "Trajectory",
@@ -77,4 +78,5 @@ __all__ = [
     "ThumbAITracker",
     "load_hf_trainer_state",
     "load_wandb_history",
+    "run_dashboard",
 ]
