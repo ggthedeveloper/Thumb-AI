@@ -18,6 +18,12 @@ from .scaling import (
     ExponentialDecayModel,
     ScalingLawSelector,
 )
+from .frontier import (
+    FrontierAnalyzer,
+    OptimalStoppingFrontier,
+    TrajectoryConfidenceInterval,
+    FrontierPoint,
+)
 
 __all__ = [
     "Trajectory",
@@ -33,4 +39,8 @@ __all__ = [
     "AsymptoticPowerLawModel",
     "ExponentialDecayModel",
     "ScalingLawSelector",
+    "FrontierAnalyzer",
+    "OptimalStoppingFrontier",
+    "TrajectoryConfidenceInterval",
+    "FrontierPoint",
 ]
