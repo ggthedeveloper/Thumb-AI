@@ -163,7 +163,7 @@ rec = engine.evaluate(traj, horizon_steps=500, metric_key="val_loss")
 print(f"Decision:           {rec.action.value}")
 print(f"Confidence:         {rec.confidence * 100:.1f}%")
 print(f"Expected Gain:      {rec.tcv.expected_delta_performance:.4f}")
-print(f"Expected Cost:      ${rec.tcv.expected_delta_compute_cost:.2f} USD")
+
 
 ```
 
