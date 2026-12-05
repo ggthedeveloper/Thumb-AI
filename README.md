@@ -138,33 +138,3 @@ thumb-ai simulate --scenario converging
 thumb-ai simulate --scenario overfitting
 thumb-ai simulate --scenario plateau
 ```
-
-### 3. Python API
-
-```python
-from thumb_ai import Trajectory, ComputeProfile, TCVCalculator, RecommendationEngine
-
-# Load training logs
-traj = Trajectory.from_csv("examples/sample_training.csv")
-
-# Set up your hardware profile
-profile = ComputeProfile(
-    hardware_name="NVIDIA A100-SXM4-80GB",
-    cost_per_gpu_hour=2.50,
-    num_gpus=1
-)
-
-calc = TCVCalculator(profile)
-engine = RecommendationEngine(calculator=calc)
-
-# Evaluate continuation value for the next 500 steps
-rec = engine.evaluate(traj, horizon_steps=500, metric_key="val_loss")
-
-print(f"Decision:           {rec.action.value}")
-print(f"Confidence:         {rec.confidence * 100:.1f}%")
-print(f"Expected Gain:      {rec.tcv.expected_delta_performance:.4f}")
-
-
-```
-
----
