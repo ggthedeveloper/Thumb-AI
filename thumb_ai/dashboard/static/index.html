@@ -84,6 +84,18 @@
       display: grid;
       grid-template-columns: 268px 1fr;
       min-height: 100vh;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .app-shell.sidebar-collapsed {
+      grid-template-columns: 0px 1fr;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+      border-right: none;
     }
 
     @media (max-width: 820px) {
@@ -300,11 +312,21 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
-      background-image:
-        radial-gradient(ellipse 70% 40% at 50% -10%, rgba(52, 211, 153, 0.08), transparent 65%),
-        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-      background-size: 100% 100%, 44px 44px, 44px 44px;
+      background-image: radial-gradient(ellipse 70% 40% at 50% -10%, rgba(52, 211, 153, 0.08), transparent 65%);
+    }
+
+    .site-footer {
+      margin-top: auto;
+      padding: 16px 30px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     /* Slim Single-Row Topbar */
@@ -738,11 +760,7 @@
     .landing-wrap {
       min-height: 100vh;
       background-color: var(--bg);
-      background-image:
-        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(52, 211, 153, 0.11), transparent 65%),
-        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-      background-size: 100% 100%, 44px 44px, 44px 44px;
+      background-image: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(52, 211, 153, 0.11), transparent 65%);
     }
 
     .landing-nav {
@@ -956,6 +974,11 @@
         </div>
       </section>
     </main>
+
+    <footer class="site-footer" style="padding:20px 40px;">
+      <span>THUMB-AI v0.3.0 // COMPUTE-AWARE TRAINING CONTINUATION INTELLIGENCE</span>
+      <span>BUILT FOR STUDENTS · TEACHERS · RESEARCHERS · ENGINEERS · DEVELOPERS</span>
+    </footer>
   </div>
 
   <div class="app-shell" id="dashboard-shell" style="display:none;">
@@ -972,6 +995,19 @@
           <div class="brand-sub">Training Continuation AI</div>
         </div>
       </div>
+
+      <div>
+        <div class="rail-section-label">User Role (Co-Pilot Mode)</div>
+        <select id="sel-role" onchange="onRoleChange()">
+          <option value="engineer" selected>ML Engineer (Production)</option>
+          <option value="student">Student (Simple &amp; Intuitive)</option>
+          <option value="teacher">Teacher (Lecture &amp; Quiz)</option>
+          <option value="researcher">Researcher (Scaling &amp; Ablations)</option>
+          <option value="developer">Developer (SDK &amp; CI/CD)</option>
+        </select>
+      </div>
+
+      <div class="rail-divider"></div>
 
       <div>
         <div class="rail-section-label">Workspace</div>
@@ -1092,8 +1128,11 @@
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
+          <button class="btn btn-icon" id="btn-sidebar-toggle" onclick="toggleSidebar()" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
           <span class="view-heading" id="topbar-title">Overview Studio</span>
-          <span class="topbar-crumb" id="topbar-sub">· Llama 3 Pretrain</span>
+          <span class="topbar-crumb" id="topbar-sub">· HF ViT CIFAR10</span>
         </div>
         <div class="topbar-right">
           <span class="live-pill"><span class="live-dot"></span>LIVE ENGINE</span>
@@ -1236,6 +1275,8 @@
                   <button class="btn" onclick="askCopilot('Diagnose this training run and give concrete next steps.')">Diagnose</button>
                   <button class="btn" onclick="askCopilot('What learning rate schedule or regularization change should I apply now?')">Tune LR</button>
                   <button class="btn" onclick="askCopilot('Explain whether continuing training is worth the GPU cost and carbon.')">ROI</button>
+                  <button class="btn" onclick="askCopilot('Explain what is happening in this curve in simple terms for a beginner.', 'student')">Explain Simply</button>
+                  <button class="btn" onclick="askCopilot('Analyze the scaling-law fit, R^2, and suggest a research ablation.', 'researcher')">Research Note</button>
                 </div>
               </div>
               <div style="display:flex; gap:8px; margin-bottom:12px;">
@@ -1292,11 +1333,13 @@
           <div class="glass-panel panel">
             <div class="panel-head">
               <span class="panel-title">Live Experiment Portfolio Allocation</span>
-              <div style="display:flex; gap:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn" onclick="askFleetCopilot()">Ask Gemini: Explain Fleet</button>
                 <button class="btn" onclick="exportFleetPlan()">Export Plan</button>
                 <button class="btn" onclick="loadFleet()">Refresh Fleet</button>
               </div>
             </div>
+            <div id="fleet-copilot-out" style="display:none; margin-bottom:12px; padding:10px 12px; background:var(--surface-subtle); border:1px solid var(--border); font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); white-space:pre-wrap;"></div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1401,8 +1444,12 @@
           <div class="glass-panel panel">
             <div class="panel-head">
               <span class="panel-title">TCV Optimal Stopping vs. Patience Early Stopping</span>
-              <button class="btn" onclick="loadBenchmark()">Re-run Benchmark</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn" onclick="askBenchmarkCopilot()">Ask Gemini: Summarize</button>
+                <button class="btn" onclick="loadBenchmark()">Re-run Benchmark</button>
+              </div>
             </div>
+            <div id="bench-copilot-out" style="display:none; margin-bottom:12px; padding:10px 12px; background:var(--surface-subtle); border:1px solid var(--border); font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); white-space:pre-wrap;"></div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1604,29 +1651,30 @@
             </div>
 
             <div class="glass-panel panel">
-              <div class="panel-head"><span class="panel-title">Quick CLI &amp; SDK Reference</span></div>
-              <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:8px;">
-                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
-                  <div style="color:var(--accent); font-weight:600;"># Analyze any training log</div>
-                  <div>thumb-ai analyze run.csv --horizon 500</div>
-                </div>
-                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
-                  <div style="color:var(--accent); font-weight:600;"># Compare counterfactual strategies</div>
-                  <div>thumb-ai strategies run.jsonl</div>
-                </div>
-                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
-                  <div style="color:var(--accent); font-weight:600;"># Reallocate shared GPU budget</div>
-                  <div>thumb-ai allocate run1.csv run2.json --budget 120</div>
-                </div>
-                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
-                  <div style="color:var(--accent); font-weight:600;"># Stream-monitor with webhook alerts</div>
-                  <div>thumb-ai watch train.jsonl --webhook https://...</div>
-                </div>
+              <div class="panel-head">
+                <span class="panel-title">ML Glossary &amp; Research Citation (BibTeX)</span>
+                <button class="btn" onclick="copyCode('bibtex-box')" style="padding:3px 8px; font-size:10.5px;">Copy BibTeX</button>
               </div>
+              <div style="font-size:11.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+                <div><strong style="color:var(--accent);">TCV:</strong> Expected ΔPerformance divided by Expected ΔCompute Cost ($).</div>
+                <div><strong style="color:var(--sky);">CUSUM Regime:</strong> Statistical change-point detector separating Scaling, Plateau, and Overfitting.</div>
+                <div><strong style="color:var(--amber);">Optimal Stop:</strong> Step where marginal loss drop per dollar falls below threshold.</div>
+              </div>
+              <pre id="bibtex-box" style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted); background:var(--surface-subtle); border:1px solid var(--border); padding:9px; overflow-x:auto;">@software{gautam2026thumbai,
+  author = {Gaurav Gautam},
+  title = {Thumb-AI: Compute-Aware Training Continuation Intelligence},
+  year = {2026},
+  url = {https://github.com/ggthedeveloper/Thumb-AI}
+}</pre>
             </div>
           </div>
         </section>
       </main>
+
+      <footer class="site-footer">
+        <span>THUMB-AI v0.3.0 // COMPUTE-AWARE TRAINING CONTINUATION INTELLIGENCE</span>
+        <span>LOCAL ENGINE · ZERO TELEMETRY · MIT LICENSE</span>
+      </footer>
     </div>
   </div>
 
@@ -1645,6 +1693,20 @@
       breast_cancer: 'real_mlp_breast_cancer.csv (UCI)',
       digits_overfit: 'real_mlp_digits_overfit.csv (UCI)'
     };
+
+    function toggleSidebar() {
+      const shell = document.getElementById('dashboard-shell');
+      shell.classList.toggle('sidebar-collapsed');
+      if (currentData) setTimeout(() => renderChart(currentData), 200);
+    }
+
+    function onRoleChange() {
+      const role = document.getElementById('sel-role').value;
+      const out = document.getElementById('copilot-output');
+      if (out && !isGuestMode) {
+        out.innerText = `// Role switched to [${role.toUpperCase()}]. Click a prompt or ask Gemini Co-Pilot.`;
+      }
+    }
 
     function toggleTheme() {
       document.documentElement.classList.toggle('dark');
@@ -1870,24 +1932,26 @@
       }
     }
 
-    async function askCopilot(presetQuestion) {
+    async function askCopilot(presetQuestion, overrideRole = null) {
       if (isGuestMode) { alert('Guest Mode: Sign in to use Gemini AI Co-Pilot.'); return; }
       if (!currentData) return;
       const inp = document.getElementById('inp-copilot');
       const out = document.getElementById('copilot-output');
       const btn = document.getElementById('btn-ask-copilot');
+      const roleEl = document.getElementById('sel-role');
+      const role = overrideRole || (roleEl ? roleEl.value : 'engineer');
       const question = presetQuestion || inp.value.trim() || 'Diagnose this training run and give concrete next steps.';
       if (presetQuestion) inp.value = presetQuestion;
 
       btn.disabled = true;
       btn.innerText = 'Analyzing...';
-      out.innerText = '// Querying Gemini Co-Pilot with live telemetry...';
+      out.innerText = `// Querying Gemini Co-Pilot (${role.toUpperCase()} mode)...`;
 
       try {
         const res = await fetch('/api/copilot', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ telemetry: currentData, question })
+          body: JSON.stringify({ telemetry: currentData, question, role })
         }).then(r => r.json());
         if (res.status === 'success') {
           out.innerText = res.answer;
@@ -1898,8 +1962,48 @@
         out.innerText = `Request error: ${e.message}`;
       } finally {
         btn.disabled = false;
-        btn.innerText = 'Ask Gemini';
+        btn.innerText = 'Ask';
       }
+    }
+
+    async function askFleetCopilot() {
+      if (isGuestMode) { alert('Guest Mode: Sign in to use Gemini AI Co-Pilot.'); return; }
+      if (!lastFleetData) return;
+      const out = document.getElementById('fleet-copilot-out');
+      out.style.display = 'block';
+      out.innerText = '// Gemini Co-Pilot analyzing fleet reallocation...';
+      const role = document.getElementById('sel-role').value;
+      const res = await fetch('/api/copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          telemetry: { decision: 'FLEET_REALLOCATION', counterfactuals: lastFleetData },
+          question: 'Explain why this fleet budget reallocation improves overall ROI and which runs were stopped.',
+          role
+        })
+      }).then(r => r.json());
+      out.innerText = res.status === 'success' ? res.answer : `Error: ${res.message}`;
+    }
+
+    let lastBenchData = null;
+
+    async function askBenchmarkCopilot() {
+      if (isGuestMode) { alert('Guest Mode: Sign in to use Gemini AI Co-Pilot.'); return; }
+      if (!lastBenchData) return;
+      const out = document.getElementById('bench-copilot-out');
+      out.style.display = 'block';
+      out.innerText = '// Gemini Co-Pilot summarizing benchmark results...';
+      const role = document.getElementById('sel-role').value;
+      const res = await fetch('/api/copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          telemetry: { decision: 'BENCHMARK_SUMMARY', frontier: lastBenchData },
+          question: 'Summarize how Thumb-AI TCV performed vs Patience Early Stopping across these real datasets.',
+          role
+        })
+      }).then(r => r.json());
+      out.innerText = res.status === 'success' ? res.answer : `Error: ${res.message}`;
     }
 
     function copyCode(elId) {
@@ -2271,6 +2375,7 @@
 
     async function loadBenchmark() {
       const res = await fetch('/api/benchmark').then(r => r.json());
+      lastBenchData = res;
       benchmarkLoaded = true;
       document.getElementById('bm-saved').innerText = `${res.avg_compute_saved_pct}%`;
       document.getElementById('bm-cost').innerText = `$${res.total_cost_saved_usd}`;
