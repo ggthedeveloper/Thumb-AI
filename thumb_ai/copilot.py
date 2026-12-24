@@ -62,6 +62,7 @@ class GeminiCopilot:
         self,
         telemetry: Dict[str, Any],
         question: str = "Diagnose this training run and give concrete next steps.",
+        role: str = "engineer",
     ) -> CopilotResponse:
         if not self.api_key:
             return CopilotResponse(
@@ -85,10 +86,18 @@ class GeminiCopilot:
             "best_checkpoint_step": telemetry.get("best_checkpoint_step"),
         }
 
+        role_guides = {
+            "student": "Explain clearly in simple terms with intuition so a student learning ML understands why this is happening.",
+            "teacher": "Frame as a clear teaching note with key conceptual takeaways and a quick classroom discussion question.",
+            "researcher": "Focus on scaling-law exponents, irreducible loss bounds, statistical confidence, and ablation/experiment ideas.",
+            "engineer": "Be specific with step numbers, dollar costs, and actionable PyTorch/HF hyperparameter advice (LR, weight decay, rollback).",
+            "developer": "Focus on CLI flags, Python SDK hooks, JSON/webhook automation, and CI/CD integration.",
+        }
+        role_instruction = role_guides.get(role.lower(), role_guides["engineer"])
+
         prompt = (
-            "You are Thumb-AI's Principal ML & FinOps Co-Pilot. "
-            "Given the live training telemetry JSON below, answer the user's question concisely in 4-6 bullet points. "
-            "Be specific with step numbers, dollar costs, and actionable PyTorch/HF hyperparameter advice (LR, weight decay, checkpoint rollback). "
+            f"You are Thumb-AI's Co-Pilot assisting a {role.upper()}. {role_instruction} "
+            "Given the live telemetry JSON below, answer the user's question concisely in 4-6 bullet points. "
             "Do not invent metrics not in the JSON.\n\n"
             f"USER QUESTION: {question}\n\n"
             f"TELEMETRY JSON:\n{json.dumps(compact_context, indent=2)}"
