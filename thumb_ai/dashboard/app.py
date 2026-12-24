@@ -14,44 +14,39 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
+from ..alerts import WebhookAlerter
+from ..allocator import FleetAllocator
+from ..benchmark import run_benchmark
+from ..copilot import GeminiCopilot
+from ..counterfactual import CounterfactualSimulator
 from ..diagnostics import TrajectoryDiagnostics
+from ..economics import ComputeEconomicsAnalyzer
 from ..frontier import FrontierAnalyzer
 from ..hardware import HARDWARE_PRESETS, REGIONAL_CARBON_INTENSITY, CarbonTracker
+from ..integrations.parsers import load_auto
 from ..recommendation import RecommendationEngine
+from ..regime import RegimeDetector
 from ..tcv import ComputeProfile, TCVCalculator
 from ..trajectory import Trajectory, TrajectoryPoint
 
 
 def get_synthetic_scenario(name: str) -> Trajectory:
-    traj = Trajectory()
-    steps = list(range(100, 2100, 100))
-
-    if name == "llama":
-        # Power law scaling
-        for s in steps:
-            tr = 3.2 * (s / 100.0) ** (-0.38)
-            val = tr * 1.05 + 0.02
-            traj.add_point(TrajectoryPoint(step=s, train_loss=round(tr, 4), val_loss=round(val, 4), time_seconds=s * 0.8))
-    elif name == "overfitting":
-        # Diverging val loss after step 800
-        for s in steps:
-            tr = 2.5 * (s / 100.0) ** (-0.45)
-            val = 2.5 * (s / 100.0) ** (-0.45) if s <= 800 else 1.15 + (s - 800) * 0.0007
-            traj.add_point(TrajectoryPoint(step=s, train_loss=round(tr, 4), val_loss=round(val, 4), time_seconds=s * 0.4))
-    elif name == "loss_spike":
-        for s in steps:
-            tr = 2.6 * (s / 100.0) ** (-0.32)
-            if s == 1200:
-                tr = tr * 2.8  # Sudden gradient explosion / data corruption
-            val = tr * 1.06
-            traj.add_point(TrajectoryPoint(step=s, train_loss=round(tr, 4), val_loss=round(val, 4), time_seconds=s * 0.5))
-    else:  # plateau
-        for s in steps:
-            tr = 0.52 + 0.005 * ((s / 100.0) ** -0.1)
-            val = 0.55 + 0.005 * ((s / 100.0) ** -0.1)
-            traj.add_point(TrajectoryPoint(step=s, train_loss=round(tr, 4), val_loss=round(val, 4), time_seconds=s * 0.4))
-
-    return traj
+    examples_dir = Path(__file__).resolve().parents[2] / "examples"
+    dataset_map = {
+        "hf_vit_cifar10": examples_dir / "hf_vit_cifar10.json",
+        "hf_distilbert_ner": examples_dir / "hf_distilbert_conll03.json",
+        "breast_cancer": examples_dir / "real_mlp_breast_cancer.csv",
+        "digits_overfit": examples_dir / "real_mlp_digits_overfit.csv",
+        # Backward-compatible aliases
+        "mlp_digits": examples_dir / "real_mlp_digits.csv",
+        "digits_unstable": examples_dir / "real_mlp_digits_unstable.csv",
+        "llama": examples_dir / "hf_vit_cifar10.json",
+        "overfitting": examples_dir / "real_mlp_digits_overfit.csv",
+        "loss_spike": examples_dir / "real_mlp_digits_unstable.csv",
+        "plateau": examples_dir / "hf_distilbert_conll03.json",
+    }
+    target = dataset_map.get(name) or (examples_dir / "real_mlp_breast_cancer.csv")
+    return load_auto(target)
 
 
 def evaluate_trajectory_payload(
@@ -61,26 +56,44 @@ def evaluate_trajectory_payload(
     num_gpus: int = 1,
     hardware_name: str = "NVIDIA A100 SXM4 80GB",
     region: str = "global-average",
+    max_budget_usd: Optional[float] = None,
+    metric_key: str = "val_loss",
 ) -> dict:
+    # Auto-fallback to train_loss if trajectory has fewer than 3 val_loss points (common in real HF logs)
+    if metric_key == "val_loss":
+        val_count = sum(1 for p in trajectory.points if p.val_loss is not None)
+        if val_count < 3:
+            metric_key = "train_loss"
+
     profile = ComputeProfile(
         hardware_name=hardware_name,
         cost_per_gpu_hour=gpu_cost_per_hour,
         num_gpus=num_gpus,
+        max_budget_usd=max_budget_usd,
     )
     calc = TCVCalculator(profile)
     engine = RecommendationEngine(calculator=calc)
-    rec = engine.evaluate(trajectory, horizon_steps=horizon_steps)
+    rec = engine.evaluate(trajectory, horizon_steps=horizon_steps, metric_key=metric_key)
 
     cost_per_step = calc._estimate_cost_per_step(trajectory)
     frontier_analyzer = FrontierAnalyzer()
     frontier = frontier_analyzer.analyze_frontier(
         trajectory=trajectory,
         cost_per_step=cost_per_step,
+        metric_key=metric_key,
         max_horizon=horizon_steps * 2,
     )
 
     diagnostics = TrajectoryDiagnostics()
     health = diagnostics.analyze(trajectory)
+
+    regime_report = RegimeDetector().detect(trajectory, metric_key=metric_key)
+    counterfactual = CounterfactualSimulator(profile, region=region).simulate(
+        trajectory=trajectory,
+        horizon_steps=horizon_steps,
+        metric_key=metric_key,
+    )
+    economics = ComputeEconomicsAnalyzer(profile).analyze(trajectory, metric_key=metric_key)
 
     tracker = CarbonTracker(
         hardware_name=hardware_name,
@@ -171,6 +184,39 @@ def evaluate_trajectory_payload(
             "train_loss": train_losses,
             "val_loss": val_losses,
         },
+        "regime": {
+            "current": regime_report.current_regime.value,
+            "confidence": round(regime_report.regime_confidence * 100, 1),
+            "scaling_start_step": regime_report.scaling_start_step,
+            "change_points": regime_report.change_points,
+            "lr_decay_detected": regime_report.lr_decay_detected,
+            "summary": regime_report.summary,
+        },
+        "counterfactuals": {
+            "best_strategy": counterfactual.best_strategy,
+            "strategies": [
+                {
+                    "id": s.strategy_id,
+                    "label": s.label,
+                    "horizon_steps": s.horizon_steps,
+                    "projected_metric": s.projected_metric,
+                    "expected_gain": s.expected_gain,
+                    "marginal_cost_usd": s.marginal_cost_usd,
+                    "marginal_co2_grams": s.marginal_co2_grams,
+                    "efficiency_score": s.efficiency_score,
+                    "recommended": s.recommended,
+                    "rationale": s.rationale,
+                }
+                for s in counterfactual.strategies
+            ],
+        },
+        "economics": {
+            "marginal_cost_per_001_loss_usd": economics.marginal_cost_per_001_loss_usd,
+            "early_cost_per_001_loss_usd": economics.early_cost_per_001_loss_usd,
+            "cost_escalation_factor": economics.cost_escalation_factor,
+            "break_even_step": economics.break_even_step,
+            "opportunity_equivalent": economics.opportunity_equivalent,
+        },
     }
 
 
@@ -200,6 +246,108 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 "regions": list(REGIONAL_CARBON_INTENSITY.keys()),
             }
             self._send_json(data)
+        elif path == "/api/compare":
+            query = parse_qs(parsed.query)
+            horizon = int(query.get("horizon", [500])[0])
+            gpu_cost = float(query.get("gpu_cost", [2.50])[0])
+            num_gpus = int(query.get("num_gpus", [1])[0])
+            hw = query.get("hardware", ["NVIDIA A100 SXM4 80GB"])[0]
+            region = query.get("region", ["global-average"])[0]
+            runs = {
+                "HF ViT CIFAR10": get_synthetic_scenario("hf_vit_cifar10"),
+                "HF DistilBERT NER": get_synthetic_scenario("hf_distilbert_ner"),
+                "UCI Breast Cancer": get_synthetic_scenario("breast_cancer"),
+                "UCI Digits Overfit": get_synthetic_scenario("digits_overfit"),
+            }
+            compared = []
+            for label, traj in runs.items():
+                payload = evaluate_trajectory_payload(
+                    traj,
+                    horizon_steps=horizon,
+                    gpu_cost_per_hour=gpu_cost,
+                    num_gpus=num_gpus,
+                    hardware_name=hw,
+                    region=region,
+                )
+                compared.append(
+                    {
+                        "name": label,
+                        "decision": payload["decision"],
+                        "regime": payload["regime"]["current"],
+                        "normalized_tcv": payload["tcv"]["normalized_tcv"],
+                        "current_loss": payload["tcv"]["current_loss"],
+                        "expected_gain": payload["tcv"]["expected_gain"],
+                        "expected_cost_usd": payload["tcv"]["expected_cost_usd"],
+                        "optimal_stop_step": payload["frontier"]["optimal_stop_step"],
+                        "cost_per_001": payload["economics"]["marginal_cost_per_001_loss_usd"],
+                        "steps": payload["trajectory_data"]["steps"],
+                        "losses": [
+                            v if v is not None else payload["trajectory_data"]["train_loss"][i]
+                            for i, v in enumerate(payload["trajectory_data"]["val_loss"])
+                        ],
+                    }
+                )
+            self._send_json({"status": "success", "runs": compared})
+        elif path == "/api/fleet":
+            query = parse_qs(parsed.query)
+            budget = float(query.get("budget", [100.0])[0])
+            horizon = int(query.get("horizon", [500])[0])
+            runs = {
+                "HF ViT-Base (CIFAR-10)": get_synthetic_scenario("hf_vit_cifar10"),
+                "HF DistilBERT (CoNLL-03)": get_synthetic_scenario("hf_distilbert_ner"),
+                "UCI-Breast-Cancer (MLP)": get_synthetic_scenario("breast_cancer"),
+                "UCI-Digits (Overfit)": get_synthetic_scenario("digits_overfit"),
+            }
+            report = FleetAllocator(horizon_steps=horizon).allocate(runs, total_budget_usd=budget)
+            self._send_json(
+                {
+                    "total_budget_usd": report.total_budget_usd,
+                    "freed_budget_usd": report.freed_budget_usd,
+                    "runs_stopped": report.runs_stopped,
+                    "runs_boosted": report.runs_boosted,
+                    "expected_portfolio_gain": report.expected_portfolio_gain,
+                    "allocations": [
+                        {
+                            "run_name": a.run_name,
+                            "current_step": a.current_step,
+                            "current_loss": a.current_loss,
+                            "regime": a.regime,
+                            "decision": a.decision,
+                            "normalized_tcv": a.normalized_tcv,
+                            "gain_per_dollar": a.gain_per_dollar,
+                            "allocation_action": a.allocation_action,
+                            "assigned_budget_usd": a.assigned_budget_usd,
+                            "budget_share_pct": a.budget_share_pct,
+                            "rationale": a.rationale,
+                        }
+                        for a in report.allocations
+                    ],
+                }
+            )
+        elif path == "/api/benchmark":
+            summary = run_benchmark()
+            self._send_json(
+                {
+                    "avg_compute_saved_pct": summary.avg_compute_saved_pct,
+                    "total_cost_saved_usd": summary.total_cost_saved_usd,
+                    "total_co2_saved_grams": summary.total_co2_saved_grams,
+                    "avg_tcv_regret": summary.avg_tcv_regret,
+                    "avg_patience_regret": summary.avg_patience_regret,
+                    "scenarios": [
+                        {
+                            "name": s.scenario_name,
+                            "total_steps": s.total_steps,
+                            "tcv_stop_step": s.tcv_stop_step,
+                            "patience_stop_step": s.patience_stop_step,
+                            "compute_saved_pct": s.compute_saved_pct,
+                            "cost_saved_usd": s.cost_saved_usd,
+                            "tcv_regret": s.tcv_regret,
+                            "patience_regret": s.patience_regret,
+                        }
+                        for s in summary.scenarios
+                    ],
+                }
+            )
         elif path.startswith("/api/scenario/"):
             scenario_name = path.replace("/api/scenario/", "")
             query = parse_qs(parsed.query)
@@ -208,6 +356,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             num_gpus = int(query.get("num_gpus", [1])[0])
             hw = query.get("hardware", ["NVIDIA A100 SXM4 80GB"])[0]
             region = query.get("region", ["global-average"])[0]
+            max_budget_raw = query.get("max_budget", [""])[0]
+            max_budget = float(max_budget_raw) if max_budget_raw else None
+            metric_key = query.get("metric", ["val_loss"])[0]
 
             traj = get_synthetic_scenario(scenario_name)
             res = evaluate_trajectory_payload(
@@ -217,6 +368,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 num_gpus=num_gpus,
                 hardware_name=hw,
                 region=region,
+                max_budget_usd=max_budget,
+                metric_key=metric_key,
             )
             self._send_json(res)
         else:
@@ -241,6 +394,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 num_gpus = int(body.get("num_gpus", 1))
                 hw = body.get("hardware", "NVIDIA A100 SXM4 80GB")
                 region = body.get("region", "global-average")
+                max_budget = float(body["max_budget"]) if body.get("max_budget") else None
+                metric_key = body.get("metric", "val_loss")
 
                 res = evaluate_trajectory_payload(
                     traj,
@@ -249,8 +404,52 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     num_gpus=num_gpus,
                     hardware_name=hw,
                     region=region,
+                    max_budget_usd=max_budget,
+                    metric_key=metric_key,
                 )
                 self._send_json(res)
+            except Exception as e:
+                self._send_json({"status": "error", "message": str(e)}, status=400)
+        elif parsed.path == "/api/copilot":
+            content_length = int(self.headers.get("Content-Length", 0))
+            raw_body = self.rfile.read(content_length).decode("utf-8")
+            try:
+                body = json.loads(raw_body)
+                telemetry = body.get("telemetry", {})
+                question = body.get("question", "Diagnose this training run and give concrete next steps.")
+                res = GeminiCopilot().analyze(telemetry=telemetry, question=question)
+                self._send_json(
+                    {
+                        "status": "success",
+                        "available": res.available,
+                        "model": res.model,
+                        "answer": res.answer,
+                        "error": res.error,
+                    }
+                )
+            except Exception as e:
+                self._send_json({"status": "error", "message": str(e)}, status=400)
+        elif parsed.path == "/api/alert-test":
+            content_length = int(self.headers.get("Content-Length", 0))
+            raw_body = self.rfile.read(content_length).decode("utf-8")
+            try:
+                body = json.loads(raw_body)
+                webhook_url = (body.get("webhook_url") or "").strip()
+                scenario_name = body.get("scenario", "hf_vit_cifar10")
+                traj = get_synthetic_scenario(scenario_name)
+                eff_metric = "train_loss" if sum(1 for p in traj.points if p.val_loss is not None) < 3 else "val_loss"
+                rec = RecommendationEngine().evaluate(traj, metric_key=eff_metric)
+                reg = RegimeDetector().detect(traj, metric_key=eff_metric)
+                alerter = WebhookAlerter(webhook_url=webhook_url or None, run_name=scenario_name)
+                payload = alerter.build_payload(traj[-1].step, rec, reg)
+                delivered = alerter.send(payload) if webhook_url else False
+                self._send_json(
+                    {
+                        "status": "success",
+                        "delivered": delivered,
+                        "slack_message": alerter.format_slack_message(payload),
+                    }
+                )
             except Exception as e:
                 self._send_json({"status": "error", "message": str(e)}, status=400)
         else:

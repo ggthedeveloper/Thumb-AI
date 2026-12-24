@@ -1,315 +1,1678 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thumb-AI — Training Continuation Intelligence Studio</title>
+  <title>Thumb-AI — Training Continuation Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090d16;
-      --card-bg: #111726;
-      --card-border: #1f2a40;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.2);
-      --green: #10b981;
-      --green-bg: rgba(16, 185, 129, 0.15);
-      --yellow: #f59e0b;
-      --yellow-bg: rgba(245, 158, 11, 0.15);
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.15);
-      --blue: #3b82f6;
-      --blue-bg: rgba(59, 130, 246, 0.15);
+      --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --bg: #fafafa;
+      --rail-bg: #ffffff;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #059669;
+      --accent-bright: #10b981;
+      --accent-dim: rgba(5, 150, 105, 0.10);
+      --sky: #0284c7;
+      --sky-dim: rgba(2, 132, 199, 0.10);
+      --amber: #d97706;
+      --amber-dim: rgba(217, 119, 6, 0.10);
+      --rose: #e11d48;
+      --rose-dim: rgba(225, 29, 72, 0.10);
+      --violet: #7c3aed;
+      --violet-dim: rgba(124, 58, 237, 0.10);
+      --grid-line: rgba(0, 0, 0, 0.04);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html.dark {
+      --bg: #000000;
+      --rail-bg: #070709;
+      --surface: linear-gradient(145deg, rgba(16, 17, 21, 0.92), rgba(8, 8, 10, 0.96));
+      --surface-solid: #0a0a0d;
+      --surface-subtle: #111115;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #34d399;
+      --accent-bright: #6ee7b7;
+      --accent-dim: rgba(52, 211, 153, 0.12);
+      --sky: #38bdf8;
+      --sky-dim: rgba(56, 189, 248, 0.12);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.12);
+      --rose: #fb7185;
+      --rose-dim: rgba(251, 113, 133, 0.12);
+      --violet: #a78bfa;
+      --violet-dim: rgba(167, 139, 250, 0.12);
+      --grid-line: rgba(255, 255, 255, 0.035);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0 !important; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: var(--font-sans);
       background-color: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 24px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--card-border);
-    }
-    .logo-area { display: flex; align-items: center; gap: 12px; }
-    .logo-icon { font-size: 32px; }
-    .logo-title { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
-    .logo-badge {
-      background: var(--accent-glow);
-      color: var(--accent);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid rgba(56,189,248,0.3);
-    }
-    .grid {
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* App Shell Layout */
+    .app-shell {
       display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 24px;
+      grid-template-columns: 268px 1fr;
+      min-height: 100vh;
     }
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; height: auto !important; border-right: none !important; border-bottom: 1px solid var(--border); }
     }
-    .card-title {
-      font-size: 14px;
+
+    /* Left Sidebar Rail */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--rail-bg);
+      border-right: 1px solid var(--border);
+      padding: 16px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 4px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #059669);
+      display: grid;
+      place-items: center;
+      color: #02120c;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .version-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .rail-section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
-      margin-bottom: 16px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      padding: 0 6px;
+      margin-bottom: 6px;
     }
-    .form-group { margin-bottom: 16px; }
-    label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
-    select, input[type="range"], input[type="file"] {
+
+    .nav-list { display: flex; flex-direction: column; gap: 3px; }
+
+    .nav-item {
       width: 100%;
-      background: #1a2234;
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 6px;
-      outline: none;
-      font-size: 14px;
-    }
-    .slider-val {
-      float: right;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .scenario-btns {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .btn {
-      background: #1a2333;
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 6px;
-      cursor: pointer;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
-      transition: all 0.2s;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      transition: all 0.14s ease;
     }
-    .btn:hover { background: #26334a; border-color: var(--accent); }
-    .btn.active { background: var(--accent); color: #090d16; font-weight: 600; }
-    .decision-banner {
+
+    .nav-item:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(52, 211, 153, 0.28);
+      font-weight: 600;
+    }
+
+    .rail-divider { height: 1px; background: var(--border); margin: 2px 0; }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .scenario-btn {
+      font-family: var(--font-sans);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 7px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .scenario-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .scenario-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(52, 211, 153, 0.45);
+      font-weight: 600;
+    }
+
+    .drop-zone {
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-size: 11.5px;
+      transition: all 0.14s ease;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .field-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    select {
+      font-family: var(--font-sans);
+      width: 100%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 16px;
+      background: var(--accent);
+      border: 1px solid var(--bg);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.45);
+      cursor: pointer;
+    }
+
+    /* Main Workspace */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background-image:
+        radial-gradient(ellipse 70% 40% at 50% -10%, rgba(52, 211, 153, 0.08), transparent 65%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    /* Slim Single-Row Topbar */
+    .topbar {
+      height: 54px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 20px;
-      border-radius: 10px;
-      margin-bottom: 24px;
-      border: 1px solid transparent;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 15;
     }
+
+    html:not(.dark) .topbar { background: rgba(250, 250, 250, 0.85); }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .view-heading {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .topbar-crumb {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover { border-color: var(--border-strong); }
+
+    .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #02120c;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .btn-accent:hover { background: var(--accent-bright); }
+
+    /* Content Canvas */
+    .content {
+      padding: 24px 30px 44px;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: slideIn 0.18s ease-out; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseSquare {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--accent); }
+      50% { opacity: 0.4; box-shadow: 0 0 2px var(--accent); }
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulseSquare 1.8s infinite;
+    }
+
+    .sim-active-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      display: none;
+    }
+    .sim-active-badge.running { display: inline-flex; align-items: center; gap: 6px; }
+
+    .glass-panel {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--inset-top), var(--shadow);
+      border-radius: 12px;
+    }
+
+    /* Hero Strip */
+    .hero-banner {
+      padding: 15px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-CONTINUE { border-color: rgba(52, 211, 153, 0.35); }
+    .hero-CHECKPOINT_NOW { border-color: rgba(251, 191, 36, 0.35); }
+    .hero-ADJUST_LR { border-color: rgba(56, 189, 248, 0.35); }
+    .hero-STOP { border-color: rgba(251, 113, 133, 0.35); }
+
+    .badge-group { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+
     .decision-pill {
-      font-size: 22px;
-      font-weight: 800;
-      padding: 6px 16px;
-      border-radius: 8px;
-      letter-spacing: 0.5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
     }
-    .decision-CONTINUE { background: var(--green-bg); color: var(--green); border-color: var(--green); }
-    .decision-CHECKPOINT_NOW { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow); }
-    .decision-ADJUST_LR { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
-    .decision-STOP { background: var(--red-bg); color: var(--red); border-color: var(--red); }
-    .kpi-row {
+
+    .pill-CONTINUE { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill-CHECKPOINT_NOW { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .pill-ADJUST_LR { background: var(--sky-dim); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-STOP { background: var(--rose-dim); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.35); }
+
+    .regime-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--violet-dim);
+      color: var(--violet);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      white-space: nowrap;
+    }
+
+    .hero-headline { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+    .hero-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .gauge-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 190px; }
+    .tcv-bar-outer {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+    .tcv-bar-inner {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .gauge-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .gauge-conf { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+
+    /* KPI Strip */
+    .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 16px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
-    .kpi-card {
-      background: #151d2f;
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 16px;
+
+    @media (max-width: 1050px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     }
-    .kpi-title { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
-    .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); }
-    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
-    .chart-container {
+
+    .kpi-card { padding: 16px 18px; }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-value { font-family: var(--font-mono); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Bento Split: Chart + Diagnostics */
+    .bento-main {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .bento-main, .bento-bottom { grid-template-columns: 1fr; }
+    }
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+      margin-bottom: 0;
+    }
+    .bento-main > *, .bento-bottom > * { min-width: 0; }
+
+    .panel { padding: 20px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+    .panel-title { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+
+    .legend { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 2px; }
+
+    .chart-box {
       position: relative;
-      background: #0d121e;
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 24px;
-      height: 380px;
+      height: 270px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
     }
-    canvas { width: 100%; height: 100%; }
-    .findings-list { list-style: none; }
-    .finding-item {
-      padding: 12px;
-      border-radius: 6px;
-      background: #141c2d;
-      margin-bottom: 8px;
-      border-left: 4px solid var(--accent);
-      font-size: 13px;
+
+    html:not(.dark) .chart-box { background: rgba(244, 244, 245, 0.75); }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      display: none;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+      z-index: 10;
     }
-    .finding-CRITICAL { border-left-color: var(--red); }
-    .finding-WARNING { border-left-color: var(--yellow); }
-    .drop-zone {
-      border: 2px dashed var(--card-border);
+
+    .findings-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .finding {
+      padding: 10px 12px;
       border-radius: 8px;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-      font-size: 13px;
-      color: var(--text-muted);
-      transition: all 0.2s;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--sky);
+      font-size: 12px;
     }
-    .drop-zone:hover { border-color: var(--accent); color: var(--text); }
+    .finding-CRITICAL { border-left-color: var(--rose); }
+    .finding-WARNING { border-left-color: var(--amber); }
+    .finding-HEALTHY { border-left-color: var(--accent); }
+
+    /* Counterfactual Cards */
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .strategy-grid { grid-template-columns: 1fr; }
+    }
+
+    .strategy-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px;
+    }
+
+    .strategy-card.recommended {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.08), transparent 65%), var(--surface-subtle);
+    }
+
+    .strategy-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .strategy-name { font-size: 13px; font-weight: 600; }
+
+    .rec-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      white-space: nowrap;
+    }
+
+    .strategy-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .stat-k { color: var(--text-muted); }
+    .strategy-desc { font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    td.num { font-family: var(--font-mono); white-space: nowrap; }
+
+    /* Interactive Tutorial Tour */
+    .tour-highlight {
+      position: relative;
+      z-index: 45 !important;
+      box-shadow: 0 0 0 2px var(--accent), 0 0 28px rgba(52, 211, 153, 0.35) !important;
+      border-radius: 12px;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .tour-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(2px);
+      z-index: 40;
+      display: none;
+    }
+    .tour-backdrop.open { display: block; }
+
+    .tour-card {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 390px;
+      max-width: calc(100vw - 32px);
+      background: var(--surface-solid);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      z-index: 60;
+      display: none;
+    }
+    .tour-card.open { display: block; }
+
+    .tour-step-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .tour-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 5px 0 6px;
+    }
+
+    .tour-body {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .tour-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Landing Page & Auth */
+    .landing-wrap {
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(52, 211, 153, 0.11), transparent 65%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    .landing-nav {
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    html:not(.dark) .landing-nav { background: rgba(250, 250, 250, 0.88); }
+
+    .landing-nav-inner {
+      width: 100%;
+      padding: 14px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .landing-container {
+      width: 100%;
+      padding: 56px 40px 80px;
+    }
+
+    .locked-gate {
+      padding: 28px;
+      border: 1px dashed var(--amber);
+      background: var(--amber-dim);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .landing-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 40px;
+      align-items: center;
+      margin-bottom: 72px;
+    }
+
+    @media (max-width: 900px) {
+      .landing-hero { grid-template-columns: 1fr; }
+    }
+
+    .hero-h1 {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 14px 0;
+    }
+
+    .terminal-box {
+      background: #050608;
+      border: 1px solid var(--border-strong);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-top: 40px;
+    }
+
+    @media (max-width: 860px) {
+      .auth-grid { grid-template-columns: 1fr; }
+    }
+
+    .auth-input {
+      width: 100%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .auth-input:focus { border-color: var(--accent); }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="logo-area">
-      <span class="logo-icon">🧠</span>
-      <div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="logo-title">Thumb-AI</span>
-          <span class="logo-badge">Interactive Studio v0.2.0</span>
+  <!-- LANDING PAGE VIEW -->
+  <div id="landing-page" class="landing-wrap">
+    <header class="landing-nav">
+      <div class="landing-nav-inner">
+        <div class="brand" style="padding:0;">
+          <div class="brand-mark">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">Thumb-AI <span class="version-chip">v0.3.0</span></div>
+            <div class="brand-sub">Compute-Aware Training Continuation Intelligence</div>
+          </div>
         </div>
-        <p style="font-size:13px; color:var(--text-muted)">Compute-Aware Training Continuation Intelligence</p>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a href="#landing-features" class="btn" style="text-decoration:none;">Features</a>
+          <a href="#landing-login" class="btn btn-accent" style="text-decoration:none;">Sign In / Guest Access →</a>
+        </div>
       </div>
-    </div>
-    <div>
-      <span style="font-size:12px; color:var(--text-muted); margin-right:12px;">Engine: Multi-Parametric Neural Scaling + Optimal Stopping Frontier</span>
-      <button class="btn" onclick="exportReport()">Export JSON Report</button>
-    </div>
+    </header>
+
+    <main class="landing-container">
+      <section class="landing-hero">
+        <div>
+          <span class="decision-pill pill-CONTINUE">// COMPUTE FINOPS FOR ML &amp; LLMS</span>
+          <h1 class="hero-h1">STOP BURNING GPU DOLLARS ON DIMINISHING RETURNS.</h1>
+          <p style="font-size:13.5px; color:var(--text-secondary); margin-bottom:22px; line-height:1.65;">
+            Thumb-AI monitors live loss trajectories, detects training regimes (scaling, cooldown, plateau, overfitting, instability), fits neural scaling laws with 95% confidence bounds, and tells you whether to <strong style="color:var(--text);">CONTINUE</strong>, <strong style="color:var(--text);">ADJUST_LR</strong>, or <strong style="color:var(--text);">STOP</strong>—plus reallocates shared GPU budgets across your fleet.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="#landing-login" class="btn btn-accent" style="padding:10px 18px; font-size:13px; text-decoration:none;">Sign In to Workspace →</a>
+            <button class="btn" style="padding:10px 16px; font-size:13px;" onclick="enterGuest()">Try Limited Guest Mode</button>
+          </div>
+        </div>
+
+        <div class="terminal-box">
+          <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; color:var(--text-muted);">
+            <span>thumb-ai // cli_terminal</span>
+            <span style="color:var(--accent);">ONLINE</span>
+          </div>
+          <div style="color:var(--accent);">$ thumb-ai analyze examples/hf_vit_cifar10.json</div>
+          <div style="color:var(--text-secondary);">Evaluating 39 checkpoints (Steps 10 → 390)...</div>
+          <div style="color:var(--text-secondary);">Regime: <span style="color:#a78bfa;">COOLDOWN</span> | Fit: Power Law (R²=0.98)</div>
+          <div style="color:var(--text-secondary);">TCV Score: <span style="color:#34d399;">0.70 / 1.00</span> | Optimal Stop: Step 1290</div>
+          <div style="margin-top:6px; color:#34d399; font-weight:700;">DECISION: [ CONTINUE ] — Expected Gain: 0.0246</div>
+          <div style="margin-top:10px; color:var(--accent);">$ thumb-ai allocate run1.csv run2.json --budget 120</div>
+          <div style="color:#fb7185;">REALLOCATE: vit_overfitting.json → Freed $40.00</div>
+          <div style="color:#34d399;">BOOST: llama3_pretrain_7b.csv → Assigned $120.00</div>
+        </div>
+      </section>
+
+      <section id="landing-features">
+        <div class="rail-section-label" style="padding:0; margin-bottom:12px;">Core Platform Capabilities</div>
+        <div class="kpi-grid" style="margin-bottom:36px;">
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label" style="color:var(--accent); font-weight:700;">01 // TCV &amp; SCALING LAWS</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">Compute-Aware Optimal Stopping</div>
+            <div class="kpi-sub">Prices every 0.01 ΔLoss in USD and pinpoints the exact break-even step.</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label" style="color:var(--sky); font-weight:700;">02 // FLEET ALLOCATOR</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">Multi-Run GPU Reallocation</div>
+            <div class="kpi-sub">Stops overfitting/spiking runs and shifts freed GPU budget to top performers.</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label" style="color:var(--violet); font-weight:700;">03 // GEMINI CO-PILOT</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">AI Engineering Diagnosis</div>
+            <div class="kpi-sub">Grounded hyperparameter &amp; LR schedule fixes powered by Gemini 3.5 Flash Lite.</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label" style="color:var(--amber); font-weight:700;">04 // ZERO-BLOAT SDK</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">PyTorch, HF &amp; Webhooks</div>
+            <div class="kpi-sub">Drop-in callbacks, Slack/Discord alerts, and JSON audit receipts.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="landing-login" class="auth-grid">
+        <div class="glass-panel panel" style="margin-bottom:0;">
+          <div class="panel-head">
+            <span class="panel-title">Workspace Sign In</span>
+            <span class="version-chip">LOCAL SESSION</span>
+          </div>
+          <form onsubmit="handleLogin(event)">
+            <div class="field">
+              <label class="field-top">Engineer Name or Handle</label>
+              <input type="text" id="login-name" class="auth-input" placeholder="gaurav@ml-lab" required>
+            </div>
+            <div class="field">
+              <label class="field-top">Email Address</label>
+              <input type="email" id="login-email" class="auth-input" placeholder="engineer@company.ai" required>
+            </div>
+            <div class="field">
+              <label class="field-top">Workspace / Cluster ID</label>
+              <input type="text" id="login-workspace" class="auth-input" value="prod-a100-cluster" required>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-accent" style="flex:1; justify-content:center; padding:9px;">Sign In (Full Access) →</button>
+              <button type="button" class="btn" onclick="enterGuest()">Guest Mode (Limited)</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="glass-panel panel" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-head">
+              <span class="panel-title">Real-World Datasets Included</span>
+            </div>
+            <ul class="findings-list">
+              <li class="finding finding-HEALTHY"><strong>HuggingFace ViT CIFAR-10</strong> — Real 39-checkpoint <code>trainer_state.json</code> log.</li>
+              <li class="finding finding-HEALTHY"><strong>HuggingFace DistilBERT NER</strong> — Real CoNLL-03 fine-tuning trajectory.</li>
+              <li class="finding"><strong>UCI Breast Cancer &amp; Digits</strong> — Real neural network convergence &amp; overfitting runs.</li>
+            </ul>
+          </div>
+          <div style="margin-top:14px; font-size:11.5px; color:var(--text-muted);">
+            All telemetry is processed locally in Python with zero external tracking.
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <div class="grid">
-    <!-- Sidebar Controls -->
-    <div>
-      <div class="card">
-        <div class="card-title">Training Scenarios</div>
-        <div class="scenario-btns">
-          <button class="btn active" id="btn-llama" onclick="loadScenario('llama')">Llama 3 Pretrain</button>
-          <button class="btn" id="btn-overfit" onclick="loadScenario('overfitting')">Overfitting</button>
-          <button class="btn" id="btn-spike" onclick="loadScenario('loss_spike')">Loss Spike</button>
-          <button class="btn" id="btn-plateau" onclick="loadScenario('plateau')">Plateau</button>
+  <div class="app-shell" id="dashboard-shell" style="display:none;">
+    <!-- Fixed Left Rail -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
         </div>
-        <div class="drop-zone" onclick="document.getElementById('file-input').click()">
-          <span>Drag & drop CSV/JSON training logs or click to browse</span>
-          <input type="file" id="file-input" style="display:none" onchange="handleFileUpload(event)">
+        <div>
+          <div class="brand-name">Thumb-AI <span class="version-chip">v0.3.0</span></div>
+          <div class="brand-sub">Training Continuation AI</div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">Compute & Hardware Profile</div>
-        <div class="form-group">
-          <label>Accelerator Model</label>
+      <div>
+        <div class="rail-section-label">Workspace</div>
+        <nav class="nav-list" aria-label="Dashboard Navigation">
+          <button class="nav-item active" id="tab-studio" onclick="switchView('studio')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Overview Studio
+          </button>
+          <button class="nav-item" id="tab-fleet" onclick="switchView('fleet')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+            Fleet Allocator
+          </button>
+          <button class="nav-item" id="tab-compare" onclick="switchView('compare')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            Compare Runs
+          </button>
+          <button class="nav-item" id="tab-benchmark" onclick="switchView('benchmark')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+            Stopping Benchmark
+          </button>
+          <button class="nav-item" id="tab-integrations" onclick="switchView('integrations')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Integrations &amp; Alerts
+          </button>
+          <button class="nav-item" id="tab-about" onclick="switchView('about')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            About Thumb-AI
+          </button>
+        </nav>
+      </div>
+
+      <div class="rail-divider"></div>
+
+      <div>
+        <div class="rail-section-label">Real Training Logs (HF + UCI)</div>
+        <div id="tour-source">
+          <div class="scenario-grid">
+            <button class="scenario-btn active" id="btn-hf_vit_cifar10" onclick="loadScenario('hf_vit_cifar10')">HF ViT CIFAR10</button>
+            <button class="scenario-btn" id="btn-hf_distilbert_ner" onclick="loadScenario('hf_distilbert_ner')">HF DistilBERT</button>
+            <button class="scenario-btn" id="btn-breast_cancer" onclick="loadScenario('breast_cancer')">Breast Cancer</button>
+            <button class="scenario-btn" id="btn-digits_overfit" onclick="loadScenario('digits_overfit')">Digits Overfit</button>
+          </div>
+          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div>
+              <div style="font-weight:600;">Upload Log</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">CSV, JSON, or JSONL</div>
+            </div>
+            <input type="file" id="file-input" accept=".csv,.json,.jsonl" style="display:none" onchange="handleFileUpload(event)">
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-divider"></div>
+
+      <div id="tour-compute">
+        <div class="rail-section-label">Compute &amp; Carbon</div>
+        <div class="field">
+          <label class="field-top">Accelerator</label>
           <select id="sel-hw" onchange="onHardwareChange()">
-            <option value="NVIDIA H100 SXM5 80GB">NVIDIA H100 SXM5 80GB ($3.65/hr)</option>
-            <option value="NVIDIA A100 SXM4 80GB" selected>NVIDIA A100 SXM4 80GB ($2.50/hr)</option>
-            <option value="NVIDIA L40S 48GB">NVIDIA L40S 48GB ($1.65/hr)</option>
-            <option value="NVIDIA RTX 4090 24GB">NVIDIA RTX 4090 24GB ($0.74/hr)</option>
+            <option value="NVIDIA H100 SXM5 80GB">NVIDIA H100 SXM5 ($3.65/hr)</option>
+            <option value="NVIDIA A100 SXM4 80GB" selected>NVIDIA A100 SXM4 ($2.50/hr)</option>
+            <option value="NVIDIA L40S 48GB">NVIDIA L40S ($1.65/hr)</option>
+            <option value="NVIDIA RTX 4090 24GB">NVIDIA RTX 4090 ($0.74/hr)</option>
             <option value="Google TPU v5e">Google TPU v5e ($1.20/hr)</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Number of Accelerators: <span class="slider-val" id="val-gpus">1</span></label>
+        <div class="field">
+          <div class="field-top"><span>Accelerators</span><span class="field-val tabular-nums" id="val-gpus">1 GPU</span></div>
           <input type="range" id="rng-gpus" min="1" max="64" value="1" oninput="updateSliders()">
         </div>
-        <div class="form-group">
-          <label>Cost per GPU Hour ($ USD): <span class="slider-val" id="val-cost">$2.50</span></label>
+        <div class="field">
+          <div class="field-top"><span>Hourly Rate</span><span class="field-val tabular-nums" id="val-cost">$2.50/hr</span></div>
           <input type="range" id="rng-cost" min="0.10" max="15.00" step="0.05" value="2.50" oninput="updateSliders()">
         </div>
-        <div class="form-group">
-          <label>Datacenter Region (Grid Carbon)</label>
+        <div class="field">
+          <label class="field-top">Grid Region</label>
           <select id="sel-region" onchange="updateAnalysis()">
-            <option value="us-west-oregon">US West Oregon (Hydro, 98 g/kWh)</option>
+            <option value="us-west-oregon">US West Oregon (98 g/kWh)</option>
             <option value="us-east-virginia">US East Virginia (379 g/kWh)</option>
-            <option value="eu-north-sweden">EU North Sweden (Ultra-clean, 22 g/kWh)</option>
-            <option value="global-average" selected>Global Grid Average (420 g/kWh)</option>
+            <option value="eu-north-sweden">EU North Sweden (22 g/kWh)</option>
+            <option value="global-average" selected>Global Avg (420 g/kWh)</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Continuation Horizon: <span class="slider-val" id="val-horizon">500 steps</span></label>
+        <div class="field">
+          <div class="field-top"><span>Horizon</span><span class="field-val tabular-nums" id="val-horizon">500 steps</span></div>
           <input type="range" id="rng-horizon" min="100" max="4000" step="100" value="500" oninput="updateSliders()">
         </div>
+        <div class="field" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-top">Target Metric</label>
+            <select id="sel-metric" onchange="updateAnalysis()">
+              <option value="val_loss" selected>val_loss</option>
+              <option value="train_loss">train_loss</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-top">Budget Cap ($)</label>
+            <input type="number" id="inp-budget" min="0" step="0.5" placeholder="None" oninput="updateAnalysis()" style="width:100%; background:var(--surface-subtle); border:1px solid var(--border); color:var(--text); padding:7px 9px; border-radius:7px; font-family:var(--font-mono); font-size:12px; outline:none;">
+          </div>
+        </div>
       </div>
-    </div>
+      <div class="rail-divider"></div>
 
-    <!-- Main Analytics Pane -->
-    <div>
-      <div id="decision-banner" class="decision-banner decision-CONTINUE">
-        <div>
-          <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; opacity:0.8;">Thumb-AI Recommendation</div>
-          <div id="banner-action" class="decision-pill decision-CONTINUE">CONTINUE</div>
-          <div id="banner-headline" style="font-weight:600; margin-top:6px;">High expected performance return per dollar</div>
+      <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; background:var(--surface-subtle); border:1px solid var(--border);">
+          <span id="user-session-pill" style="font-size:11px; color:var(--accent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">GUEST</span>
+          <button class="btn" id="btn-logout" onclick="logoutUser()" style="padding:3px 7px; font-size:10px;">Sign Out</button>
         </div>
-        <div style="text-align:right">
-          <div style="font-size:12px; opacity:0.8;">Model Confidence</div>
-          <div id="banner-conf" style="font-size:28px; font-weight:800;">94.2%</div>
-        </div>
+        <button class="nav-item" onclick="showLanding()" style="color:var(--text-muted); padding:6px 8px; font-size:12px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          Landing &amp; Sign In
+        </button>
       </div>
+    </aside>
 
-      <div class="kpi-row">
-        <div class="kpi-card">
-          <div class="kpi-title">Expected Gain (ΔLoss)</div>
-          <div class="kpi-value" id="kpi-gain">0.0842</div>
-          <div class="kpi-sub" id="kpi-model">Fit: Asymptotic Power Law</div>
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="view-heading" id="topbar-title">Overview Studio</span>
+          <span class="topbar-crumb" id="topbar-sub">· Llama 3 Pretrain</span>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-title">Projected Compute Cost</div>
-          <div class="kpi-value" id="kpi-cost">$1.74</div>
-          <div class="kpi-sub" id="kpi-cost-sub">Across 500 steps</div>
+        <div class="topbar-right">
+          <span class="live-pill"><span class="live-dot"></span>LIVE ENGINE</span>
+          <button class="btn" id="btn-guide" onclick="startTour(0)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Guide
+          </button>
+          <button class="btn btn-icon" id="theme-toggle" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <button class="btn btn-accent" id="btn-export-json" onclick="exportReport()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export JSON
+          </button>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-title">Optimal Stop (Frontier)</div>
-          <div class="kpi-value" id="kpi-stop">Step 2,800</div>
-          <div class="kpi-sub" id="kpi-roci">ROCI: 0.048 / USD</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-title">Carbon Footprint</div>
-          <div class="kpi-value" id="kpi-carbon">0.42 kg</div>
-          <div class="kpi-sub" id="kpi-energy">Energy: 1.12 kWh</div>
-        </div>
-      </div>
+      </header>
 
-      <div class="chart-container">
-        <canvas id="chart"></canvas>
-      </div>
+      <main class="content">
+        <!-- STUDIO VIEW -->
+        <section id="view-studio" class="view-section active">
+          <div id="decision-banner" class="glass-panel hero-banner hero-CONTINUE">
+            <div>
+              <div class="badge-group">
+                <span id="banner-action" class="decision-pill pill-CONTINUE">CONTINUE</span>
+                <span id="banner-regime" class="regime-pill">REGIME: SCALING</span>
+              </div>
+              <div id="banner-headline" class="hero-headline">Evaluating trajectory...</div>
+              <div id="banner-sub" class="hero-sub">Waiting for telemetry</div>
+            </div>
+            <div class="gauge-wrap">
+              <div style="display:flex; justify-content:space-between; width:100%; align-items:baseline;">
+                <span class="gauge-label">TCV_SCORE</span>
+                <span id="tcv-ring-val" class="gauge-conf tabular-nums" style="color:var(--accent);">--</span>
+              </div>
+              <div class="tcv-bar-outer"><div id="tcv-bar-inner" class="tcv-bar-inner" style="width:0%"></div></div>
+              <div id="banner-conf" style="font-size:11px; color:var(--text-secondary);" class="tabular-nums">CONFIDENCE: --%</div>
+            </div>
+          </div>
 
-      <div class="card">
-        <div class="card-title">Pathology & Anomaly Diagnostics</div>
-        <ul id="findings-list" class="findings-list">
-          <li class="finding-item">Evaluating training dynamics...</li>
-        </ul>
-      </div>
+          <div class="kpi-grid">
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Expected Gain (ΔLoss)</div>
+              <div class="kpi-value tabular-nums" id="kpi-gain">--</div>
+              <div class="kpi-sub" id="kpi-model">Scaling law: --</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Horizon Cost &amp; Carbon</div>
+              <div class="kpi-value tabular-nums" id="kpi-cost">--</div>
+              <div class="kpi-sub" id="kpi-carbon-inline">Next 500 steps · -- kg CO₂</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Optimal Frontier Stop</div>
+              <div class="kpi-value tabular-nums" id="kpi-stop">--</div>
+              <div class="kpi-sub" id="kpi-roci">ROCI: --</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Cost / 0.01 ΔLoss</div>
+              <div class="kpi-value tabular-nums" id="kpi-mc">--</div>
+              <div class="kpi-sub" id="kpi-esc">Escalation: --</div>
+            </div>
+          </div>
+
+          <div class="bento-main">
+            <div class="glass-panel panel">
+              <div class="panel-head">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span class="panel-title">Loss Trajectory &amp; 95% Confidence Forecast</span>
+                  <span id="sim-badge" class="sim-active-badge">LIVE_SIM // STEP --</span>
+                </div>
+                <div class="legend">
+                  <button class="btn" id="btn-live-sim" onclick="toggleLiveSim()" style="padding:4px 9px; font-size:11px; border-color:var(--accent); color:var(--accent);">▶ Replay Run</button>
+                  <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--text);">
+                    <input type="checkbox" id="chk-log-y" onchange="if(currentData) renderChart(currentData)" style="accent-color:var(--accent); cursor:pointer;">
+                    Log-Y
+                  </label>
+                  <span class="legend-item"><span class="dot" style="background:#34d399;"></span>Val</span>
+                  <span class="legend-item"><span class="dot" style="background:#71717a;"></span>Train</span>
+                  <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span>95% CI</span>
+                  <span class="legend-item"><span class="dot" style="background:#fbbf24;"></span>Optimal Stop</span>
+                </div>
+              </div>
+              <div class="chart-box" id="chart-wrap">
+                <canvas id="chart"></canvas>
+                <div class="tooltip" id="chart-tooltip"></div>
+              </div>
+            </div>
+
+            <div class="glass-panel panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div class="panel-head">
+                  <span class="panel-title">Pathology &amp; Diagnostics</span>
+                </div>
+                <ul id="findings-list" class="findings-list">
+                  <li class="finding">Evaluating training dynamics...</li>
+                </ul>
+              </div>
+              <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:11.5px; color:var(--text-secondary);">
+                <div class="panel-title" style="margin-bottom:4px;">Economic Opportunity</div>
+                <div id="opp-text">--</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel panel" id="tour-strategies" style="margin-bottom:20px;">
+            <div class="panel-head">
+              <span class="panel-title">Counterfactual Strategy Comparison</span>
+              <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);" id="best-ckpt-label">Best Checkpoint: --</span>
+            </div>
+            <div class="strategy-grid" id="strategy-grid"></div>
+          </div>
+
+          <div class="bento-bottom">
+            <div class="glass-panel panel">
+              <div class="panel-head">
+                <span class="panel-title">Optimal Stopping Frontier Milestones</span>
+                <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">Pareto Curve</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Future Step</th>
+                      <th>Projected Loss</th>
+                      <th>Cum. Cost</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="frontier-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="glass-panel panel">
+              <div class="panel-head">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="panel-title">AI Training Co-Pilot</span>
+                  <span class="version-chip">GEMINI 3.5 FLASH LITE</span>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn" onclick="askCopilot('Diagnose this training run and give concrete next steps.')">Diagnose</button>
+                  <button class="btn" onclick="askCopilot('What learning rate schedule or regularization change should I apply now?')">Tune LR</button>
+                  <button class="btn" onclick="askCopilot('Explain whether continuing training is worth the GPU cost and carbon.')">ROI</button>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input type="text" id="inp-copilot" placeholder="Ask Gemini Co-Pilot..." style="flex:1; background:var(--surface-subtle); border:1px solid var(--border); color:var(--text); padding:8px 10px; font-family:var(--font-mono); font-size:12px; outline:none;">
+                <button class="btn btn-accent" id="btn-ask-copilot" onclick="askCopilot()">Ask</button>
+              </div>
+              <div id="copilot-output" style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); background:var(--surface-subtle); border:1px solid var(--border); padding:12px; white-space:pre-wrap; line-height:1.55; max-height:240px; overflow-y:auto;">Click a quick prompt or ask a question for Gemini recommendations grounded in live telemetry.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FLEET ALLOCATOR VIEW -->
+        <section id="view-fleet" class="view-section">
+          <div id="fleet-lock-gate" class="locked-gate" style="display:none; margin-bottom:18px;">
+            <div style="font-weight:700; color:var(--amber);">GUEST MODE // FEATURE LOCKED</div>
+            <div style="font-size:12.5px; color:var(--text-secondary);">Fleet Capital Allocator is available only to signed-in workspace accounts.</div>
+            <button class="btn btn-accent" onclick="showLanding()">Sign In to Unlock →</button>
+          </div>
+          <div id="fleet-content">
+          <div class="glass-panel panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:14px;">
+            <div>
+              <div class="panel-title">Multi-Run GPU Capital Reallocator</div>
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Terminates negative-ROI runs and reallocates freed GPU budget to high-yield scaling trajectories.</div>
+            </div>
+            <div style="min-width:250px;">
+              <div class="field-top"><span>Shared Fleet Budget</span><span class="field-val tabular-nums" id="val-fleet-budget">$100.00</span></div>
+              <input type="range" id="rng-fleet-budget" min="20" max="500" step="10" value="100" oninput="onFleetBudgetChange()">
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Freed Compute Budget</div>
+              <div class="kpi-value tabular-nums" id="fl-freed" style="color:var(--accent)">$--</div>
+              <div class="kpi-sub">Reclaimed from stalled runs</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Runs Stopped / Boosted</div>
+              <div class="kpi-value tabular-nums" id="fl-counts">-- / --</div>
+              <div class="kpi-sub">Portfolio rebalancing</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Portfolio ΔLoss Gain</div>
+              <div class="kpi-value tabular-nums" id="fl-gain">--</div>
+              <div class="kpi-sub">Weighted expected gain</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Total Fleet Pool</div>
+              <div class="kpi-value tabular-nums" id="fl-total">$100.00</div>
+              <div class="kpi-sub">Across 4 concurrent runs</div>
+            </div>
+          </div>
+
+          <div class="glass-panel panel">
+            <div class="panel-head">
+              <span class="panel-title">Live Experiment Portfolio Allocation</span>
+              <div style="display:flex; gap:8px;">
+                <button class="btn" onclick="exportFleetPlan()">Export Plan</button>
+                <button class="btn" onclick="loadFleet()">Refresh Fleet</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Experiment Run</th>
+                    <th>Regime</th>
+                    <th>Action</th>
+                    <th>Gain / $</th>
+                    <th>Share</th>
+                    <th>Assigned Budget</th>
+                    <th>Rationale</th>
+                  </tr>
+                </thead>
+                  <tbody id="fleet-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- COMPARE RUNS VIEW -->
+        <section id="view-compare" class="view-section">
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <span class="panel-title">Normalized Multi-Run Loss Overlay (Progress 0% → 100%)</span>
+              <button class="btn" onclick="loadCompare()">Refresh Comparison</button>
+            </div>
+            <div class="chart-box" style="height:260px;">
+              <canvas id="compare-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <span class="panel-title">Side-by-Side Model Comparison</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Run</th>
+                    <th>Regime</th>
+                    <th>Decision</th>
+                    <th>TCV</th>
+                    <th>Loss</th>
+                    <th>Exp. Gain</th>
+                    <th>$/0.01 ΔLoss</th>
+                    <th>Optimal Stop</th>
+                  </tr>
+                </thead>
+                <tbody id="compare-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-panel panel">
+            <div class="panel-head">
+              <span class="panel-title">Hardware Accelerator Cost &amp; TDP Matrix</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Accelerator</th>
+                    <th>TDP (W)</th>
+                    <th>FP16 TFLOPS</th>
+                    <th>VRAM (GB)</th>
+                    <th>Typical $/hr</th>
+                  </tr>
+                </thead>
+                <tbody id="hw-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- BENCHMARK VIEW -->
+        <section id="view-benchmark" class="view-section">
+          <div class="kpi-grid">
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Avg Compute Saved</div>
+              <div class="kpi-value tabular-nums" id="bm-saved" style="color:var(--accent)">--%</div>
+              <div class="kpi-sub">vs. Full-Run baseline</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Total Cost Saved</div>
+              <div class="kpi-value tabular-nums" id="bm-cost">$--</div>
+              <div class="kpi-sub">Across 4 benchmark runs</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">CO₂ Emissions Saved</div>
+              <div class="kpi-value tabular-nums" id="bm-co2">-- g</div>
+              <div class="kpi-sub">8× NVIDIA A100 profile</div>
+            </div>
+            <div class="glass-panel kpi-card">
+              <div class="kpi-label">Avg Validation Regret</div>
+              <div class="kpi-value tabular-nums" id="bm-regret">--</div>
+              <div class="kpi-sub">Distance from oracle best</div>
+            </div>
+          </div>
+
+          <div class="glass-panel panel">
+            <div class="panel-head">
+              <span class="panel-title">TCV Optimal Stopping vs. Patience Early Stopping</span>
+              <button class="btn" onclick="loadBenchmark()">Re-run Benchmark</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scenario</th>
+                    <th>Total Steps</th>
+                    <th>TCV Stop</th>
+                    <th>Patience Stop</th>
+                    <th>Compute Saved</th>
+                    <th>Cost Saved</th>
+                    <th>TCV Regret</th>
+                  </tr>
+                </thead>
+                <tbody id="bench-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- INTEGRATIONS & ALERTS VIEW -->
+        <section id="view-integrations" class="view-section">
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <span class="panel-title">Live SDK &amp; CI/CD Integration Generator</span>
+              <span style="font-size:11px; color:var(--text-secondary);">Auto-configured from your sidebar GPU &amp; Horizon settings</span>
+            </div>
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-head">
+                  <span class="strategy-name">HuggingFace Trainer</span>
+                  <button class="btn" onclick="copyCode('code-hf')" style="padding:3px 8px; font-size:10.5px;">Copy</button>
+                </div>
+                <pre id="code-hf" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); background:var(--surface-solid); border:1px solid var(--border); padding:10px; overflow-x:auto; white-space:pre-wrap;"></pre>
+              </div>
+              <div class="strategy-card">
+                <div class="strategy-head">
+                  <span class="strategy-name">PyTorch Loop</span>
+                  <button class="btn" onclick="copyCode('code-pt')" style="padding:3px 8px; font-size:10.5px;">Copy</button>
+                </div>
+                <pre id="code-pt" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); background:var(--surface-solid); border:1px solid var(--border); padding:10px; overflow-x:auto; white-space:pre-wrap;"></pre>
+              </div>
+              <div class="strategy-card">
+                <div class="strategy-head">
+                  <span class="strategy-name">CLI Live Watch + Webhook</span>
+                  <button class="btn" onclick="copyCode('code-cli')" style="padding:3px 8px; font-size:10.5px;">Copy</button>
+                </div>
+                <pre id="code-cli" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); background:var(--surface-solid); border:1px solid var(--border); padding:10px; overflow-x:auto; white-space:pre-wrap;"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel panel">
+            <div class="panel-head">
+              <span class="panel-title">Webhook Alert &amp; JSON Audit Receipt Preview</span>
+              <button class="btn" onclick="copyCode('alert-preview')">Copy JSON</button>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+              <input type="url" id="inp-webhook" placeholder="https://hooks.slack.com/services/... (optional)" style="flex:1; min-width:220px; background:var(--surface-subtle); border:1px solid var(--border); color:var(--text); padding:8px 10px; font-family:var(--font-mono); font-size:12px; outline:none;">
+              <button class="btn btn-accent" onclick="sendTestAlert()">Test Webhook Alert</button>
+            </div>
+            <div id="webhook-status" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-bottom:8px;"></div>
+            <pre id="alert-preview" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent); background:var(--surface-solid); border:1px solid var(--border); padding:12px; overflow-x:auto;"></pre>
+          </div>
+        </section>
+
+        <!-- ABOUT VIEW -->
+        <section id="view-about" class="view-section">
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="pill-row">
+              <span class="decision-pill pill-CONTINUE">COMPUTE-AWARE ML INTELLIGENCE</span>
+              <span class="regime-pill">v0.3.0 · OPEN ARCHITECTURE</span>
+            </div>
+            <h2 style="font-size:20px; font-weight:700; letter-spacing:-0.02em; margin-bottom:8px;">What Thumb-AI Does</h2>
+            <p style="font-size:13.5px; color:var(--text-secondary); line-height:1.65; max-width:920px;">
+              Training modern machine learning models and LLMs is expensive. Standard practice relies on fixed epoch counts or naive patience early stopping—which either halts too early or burns thousands of GPU dollars chasing negligible loss improvements.
+              <strong style="color:var(--text);">Thumb-AI</strong> analyzes your live loss trajectory, detects structural training regimes (scaling, cooldown, plateau, overfitting, or instability), fits neural scaling laws with 95% confidence bounds, and quantifies the exact <strong style="color:var(--text);">Training Continuation Value (TCV)</strong>—answering whether continuing is worth the compute cost, whether an immediate learning-rate cooldown is better, or whether to stop and deploy the best checkpoint.
+            </p>
+          </div>
+
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <span class="panel-title">System Pipeline &amp; Decision Flowchart</span>
+              <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">End-to-End Execution Flow</span>
+            </div>
+            <div style="overflow-x:auto; background:var(--surface-solid); border:1px solid var(--border); padding:14px;">
+              <svg viewBox="0 0 980 260" width="100%" style="min-width:740px; height:auto; display:block; font-family:'JetBrains Mono', monospace;">
+                <defs>
+                  <marker id="arr-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#34d399"/>
+                  </marker>
+                  <marker id="arr-sky" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/>
+                  </marker>
+                  <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#fbbf24"/>
+                  </marker>
+                  <marker id="arr-rose" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#fb7185"/>
+                  </marker>
+                </defs>
+
+                <!-- Step 1: Input -->
+                <rect x="12" y="80" width="165" height="92" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="24" y="102" fill="#38bdf8" font-size="10" font-weight="700">01 // INGESTION</text>
+                <text x="24" y="122" fill="#f5f5f5" font-size="11.5" font-weight="700">Training Logs</text>
+                <text x="24" y="140" fill="#a1a1aa" font-size="9.5">CSV / JSON / JSONL</text>
+                <text x="24" y="155" fill="#a1a1aa" font-size="9.5">PyTorch / HF / WandB</text>
+
+                <line x1="177" y1="126" x2="212" y2="126" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-green)"/>
+
+                <!-- Step 2: Regime & CUSUM -->
+                <rect x="216" y="80" width="175" height="92" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="228" y="102" fill="#a78bfa" font-size="10" font-weight="700">02 // REGIME ENGINE</text>
+                <text x="228" y="122" fill="#f5f5f5" font-size="11.5" font-weight="700">CUSUM + Diagnostics</text>
+                <text x="228" y="140" fill="#a1a1aa" font-size="9.5">Scaling / Cooldown</text>
+                <text x="228" y="155" fill="#a1a1aa" font-size="9.5">Overfit / Spike / Plateau</text>
+
+                <line x1="391" y1="126" x2="426" y2="126" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-green)"/>
+
+                <!-- Step 3: Scaling & Economics -->
+                <rect x="430" y="80" width="185" height="92" fill="rgba(52,211,153,0.08)" stroke="#34d399" stroke-width="1.5"/>
+                <text x="442" y="102" fill="#34d399" font-size="10" font-weight="700">03 // TCV &amp; FINOPS</text>
+                <text x="442" y="122" fill="#f5f5f5" font-size="11.5" font-weight="700">Scaling + Economics</text>
+                <text x="442" y="140" fill="#a1a1aa" font-size="9.5">Power Law + 95% CI</text>
+                <text x="442" y="155" fill="#a1a1aa" font-size="9.5">$/0.01 ΔLoss &amp; CO₂</text>
+
+                <!-- Branches from Step 3 to Decisions -->
+                <path d="M615 100 L655 100 L655 34 L690 34" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-green)"/>
+                <path d="M615 118 L655 118 L655 94 L690 94" fill="none" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr-sky)"/>
+                <path d="M615 134 L655 134 L655 154 L690 154" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr-amber)"/>
+                <path d="M615 152 L655 152 L655 214 L690 214" fill="none" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arr-rose)"/>
+
+                <!-- Step 4: 4 Decisions -->
+                <rect x="694" y="14" width="128" height="40" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="1.5"/>
+                <text x="704" y="31" fill="#34d399" font-size="10.5" font-weight="700">CONTINUE</text>
+                <text x="704" y="45" fill="#a1a1aa" font-size="9">High TCV ROI</text>
+
+                <rect x="694" y="74" width="128" height="40" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="704" y="91" fill="#38bdf8" font-size="10.5" font-weight="700">ADJUST_LR</text>
+                <text x="704" y="105" fill="#a1a1aa" font-size="9">Plateau / Decay</text>
+
+                <rect x="694" y="134" width="128" height="40" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="1.5"/>
+                <text x="704" y="151" fill="#fbbf24" font-size="10.5" font-weight="700">CHECKPOINT_NOW</text>
+                <text x="704" y="165" fill="#a1a1aa" font-size="9">Overfit / Spike</text>
+
+                <rect x="694" y="194" width="128" height="40" fill="rgba(251,113,133,0.12)" stroke="#fb7185" stroke-width="1.5"/>
+                <text x="704" y="211" fill="#fb7185" font-size="10.5" font-weight="700">STOP</text>
+                <text x="704" y="225" fill="#a1a1aa" font-size="9">Low TCV / Cap</text>
+
+                <!-- Step 5: Actions -->
+                <line x1="822" y1="34" x2="854" y2="95" stroke="#34d399" stroke-width="1.2"/>
+                <line x1="822" y1="94" x2="854" y2="115" stroke="#38bdf8" stroke-width="1.2"/>
+                <line x1="822" y1="154" x2="854" y2="135" stroke="#fbbf24" stroke-width="1.2"/>
+                <line x1="822" y1="214" x2="854" y2="155" stroke="#fb7185" stroke-width="1.2"/>
+
+                <rect x="854" y="64" width="114" height="124" fill="rgba(255,255,255,0.03)" stroke="#71717a" stroke-width="1.5"/>
+                <text x="864" y="86" fill="#f5f5f5" font-size="10" font-weight="700">04 // OUTPUTS</text>
+                <text x="864" y="108" fill="#34d399" font-size="9.5">• Auto-Stop Hook</text>
+                <text x="864" y="126" fill="#38bdf8" font-size="9.5">• Fleet Realloc</text>
+                <text x="864" y="144" fill="#a78bfa" font-size="9.5">• Gemini Co-Pilot</text>
+                <text x="864" y="162" fill="#fbbf24" font-size="9.5">• Webhook/Receipt</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="glass-panel panel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <span class="panel-title">Who Thumb-AI Is Built For</span>
+            </div>
+            <div class="kpi-grid" style="margin-bottom:0;">
+              <div class="strategy-card">
+                <div class="strategy-name" style="margin-bottom:6px; color:var(--accent);">ML &amp; LLM Engineers</div>
+                <div class="strategy-desc">Stop babysitting training curves manually. Get clear <code>CONTINUE</code>, <code>ADJUST_LR</code>, <code>CHECKPOINT_NOW</code>, or <code>STOP</code> signals via PyTorch, HuggingFace callbacks, or CLI watch mode.</div>
+              </div>
+              <div class="strategy-card">
+                <div class="strategy-name" style="margin-bottom:6px; color:var(--sky);">AI Research Teams</div>
+                <div class="strategy-desc">Compare counterfactual strategies (Continue vs. LR Cooldown vs. Stop) and use the Fleet Allocator to shift GPU budget away from diverging runs toward winning experiments.</div>
+              </div>
+              <div class="strategy-card">
+                <div class="strategy-name" style="margin-bottom:6px; color:var(--amber);">MLOps &amp; FinOps Leads</div>
+                <div class="strategy-desc">Track marginal cost per 0.01 loss drop, cost-escalation multipliers, and break-even steps across H100, A100, L40S, RTX 4090, and TPU clusters.</div>
+              </div>
+              <div class="strategy-card">
+                <div class="strategy-name" style="margin-bottom:6px; color:var(--violet);">Green AI &amp; Sustainability</div>
+                <div class="strategy-desc">Measure energy (kWh) and regional grid CO₂ emissions saved by terminating diminishing-return runs early across low-carbon or global datacenter grids.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bento-main" style="margin-bottom:0;">
+            <div class="glass-panel panel">
+              <div class="panel-head"><span class="panel-title">How It Works</span></div>
+              <ul class="findings-list">
+                <li class="finding finding-HEALTHY"><strong>1. Ingest Any Log Format</strong> — Auto-parses CSV, JSON, JSONL, Weights &amp; Biases exports, and HuggingFace <code>trainer_state.json</code>.</li>
+                <li class="finding finding-HEALTHY"><strong>2. Regime &amp; Pathology Detection</strong> — Online CUSUM change-point detection separates warmup, scaling, LR cooldown, plateau, overfitting, and loss spikes.</li>
+                <li class="finding"><strong>3. Scaling Laws &amp; Economics</strong> — Selects the best-fit power law / asymptotic curve via AIC/BIC, computes 95% confidence bands, and prices every 0.01 ΔLoss in USD.</li>
+                <li class="finding"><strong>4. Actionable Decision &amp; Alerts</strong> — Outputs counterfactual strategies, fleet-wide GPU reallocations, and optional Slack/Discord webhook alerts + JSON audit receipts.</li>
+              </ul>
+            </div>
+
+            <div class="glass-panel panel">
+              <div class="panel-head"><span class="panel-title">Quick CLI &amp; SDK Reference</span></div>
+              <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:8px;">
+                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
+                  <div style="color:var(--accent); font-weight:600;"># Analyze any training log</div>
+                  <div>thumb-ai analyze run.csv --horizon 500</div>
+                </div>
+                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
+                  <div style="color:var(--accent); font-weight:600;"># Compare counterfactual strategies</div>
+                  <div>thumb-ai strategies run.jsonl</div>
+                </div>
+                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
+                  <div style="color:var(--accent); font-weight:600;"># Reallocate shared GPU budget</div>
+                  <div>thumb-ai allocate run1.csv run2.json --budget 120</div>
+                </div>
+                <div style="padding:9px 11px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px;">
+                  <div style="color:var(--accent); font-weight:600;"># Stream-monitor with webhook alerts</div>
+                  <div>thumb-ai watch train.jsonl --webhook https://...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
   <script>
-    let currentScenario = 'llama';
+    let currentScenario = 'hf_vit_cifar10';
     let currentData = null;
     let customRecords = null;
+    let chartPointsMeta = [];
+    let benchmarkLoaded = false;
+    let fleetLoaded = false;
+    let compareLoaded = false;
+
+    const scenarioLabels = {
+      hf_vit_cifar10: 'hf_vit_cifar10.json (HuggingFace ViT)',
+      hf_distilbert_ner: 'hf_distilbert_conll03.json (HuggingFace NER)',
+      breast_cancer: 'real_mlp_breast_cancer.csv (UCI)',
+      digits_overfit: 'real_mlp_digits_overfit.csv (UCI)'
+    };
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      if (currentData) renderChart(currentData);
+    }
+
+    function switchView(view) {
+      document.querySelectorAll('.nav-item').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(`tab-${view}`).classList.add('active');
+      document.getElementById(`view-${view}`).classList.add('active');
+      const titles = { studio: 'Overview Studio', fleet: 'Fleet Capital Allocator', compare: 'Compare Runs', benchmark: 'Stopping Benchmark', integrations: 'Integrations & Alerts', about: 'About Thumb-AI' };
+      document.getElementById('topbar-title').innerText = titles[view] || 'Thumb-AI';
+      if (view === 'benchmark' && !benchmarkLoaded) loadBenchmark();
+      if (view === 'fleet' && !fleetLoaded) loadFleet();
+      if (view === 'compare' && !compareLoaded) loadCompare();
+      if (view === 'integrations' && currentData) renderIntegrations(currentData);
+      if (view === 'studio' && currentData) setTimeout(() => renderChart(currentData), 20);
+    }
 
     async function loadScenario(name) {
+      stopLiveSim();
       currentScenario = name;
       customRecords = null;
-      document.querySelectorAll('.scenario-btns .btn').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`btn-${name.replace('_', '')}`) || document.getElementById(`btn-${name}`);
+      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${name}`);
       if (activeBtn) activeBtn.classList.add('active');
+      document.getElementById('topbar-sub').innerText = `· ${scenarioLabels[name] || name}`;
       await updateAnalysis();
     }
 
@@ -324,7 +1687,7 @@
       };
       if (costMap[hw]) {
         document.getElementById('rng-cost').value = costMap[hw];
-        document.getElementById('val-cost').innerText = `$${costMap[hw].toFixed(2)}`;
+        document.getElementById('val-cost').innerText = `$${costMap[hw].toFixed(2)}/hr`;
       }
       updateAnalysis();
     }
@@ -333,8 +1696,8 @@
       const gpus = document.getElementById('rng-gpus').value;
       const cost = parseFloat(document.getElementById('rng-cost').value).toFixed(2);
       const horizon = document.getElementById('rng-horizon').value;
-      document.getElementById('val-gpus').innerText = gpus;
-      document.getElementById('val-cost').innerText = `$${cost}`;
+      document.getElementById('val-gpus').innerText = `${gpus} GPU${gpus > 1 ? 's' : ''}`;
+      document.getElementById('val-cost').innerText = `$${cost}/hr`;
       document.getElementById('val-horizon').innerText = `${horizon} steps`;
       updateAnalysis();
     }
@@ -345,6 +1708,8 @@
       const horizon = document.getElementById('rng-horizon').value;
       const hw = document.getElementById('sel-hw').value;
       const region = document.getElementById('sel-region').value;
+      const maxBudget = document.getElementById('inp-budget').value;
+      const metric = document.getElementById('sel-metric').value;
 
       let res;
       if (customRecords) {
@@ -357,11 +1722,13 @@
             gpu_cost: parseFloat(cost),
             num_gpus: parseInt(gpus),
             hardware: hw,
-            region: region
+            region: region,
+            max_budget: maxBudget ? parseFloat(maxBudget) : null,
+            metric: metric
           })
         }).then(r => r.json());
       } else {
-        const url = `/api/scenario/${currentScenario}?horizon=${horizon}&gpu_cost=${cost}&num_gpus=${gpus}&hardware=${encodeURIComponent(hw)}&region=${region}`;
+        const url = `/api/scenario/${currentScenario}?horizon=${horizon}&gpu_cost=${cost}&num_gpus=${gpus}&hardware=${encodeURIComponent(hw)}&region=${region}&max_budget=${encodeURIComponent(maxBudget)}&metric=${encodeURIComponent(metric)}`;
         res = await fetch(url).then(r => r.json());
       }
 
@@ -372,39 +1739,173 @@
     function renderDashboard(data) {
       if (!data || data.status !== 'success') return;
 
-      // Banner & Action
       const banner = document.getElementById('decision-banner');
       const actionPill = document.getElementById('banner-action');
-      banner.className = `decision-banner decision-${data.decision}`;
-      actionPill.className = `decision-pill decision-${data.decision}`;
+      banner.className = `glass-panel hero-banner hero-${data.decision}`;
+      actionPill.className = `decision-pill pill-${data.decision}`;
       actionPill.innerText = data.decision;
       document.getElementById('banner-headline').innerText = data.headline;
-      document.getElementById('banner-conf').innerText = `${data.confidence}%`;
+      document.getElementById('banner-sub').innerText = data.suggested_action || '';
+      document.getElementById('banner-conf').innerText = `CONFIDENCE: ${data.confidence}%`;
 
-      // KPIs
+      const tcvVal = Math.max(0, Math.min(1, data.tcv.normalized_tcv || 0));
+      document.getElementById('tcv-bar-inner').style.width = `${Math.round(tcvVal * 100)}%`;
+      document.getElementById('tcv-ring-val').innerText = `${tcvVal.toFixed(2)} / 1.00`;
+
+      if (data.regime) {
+        document.getElementById('banner-regime').innerText = `REGIME: ${data.regime.current} · Scaling @ ${data.regime.scaling_start_step}`;
+      }
+
       document.getElementById('kpi-gain').innerText = data.tcv.expected_gain.toFixed(4);
-      document.getElementById('kpi-model').innerText = `Fit: ${data.tcv.model_name} (R²=${data.tcv.fit_r2})`;
+      document.getElementById('kpi-model').innerText = `${data.tcv.model_name} (R²=${data.tcv.fit_r2})`;
       document.getElementById('kpi-cost').innerText = `$${data.tcv.expected_cost_usd.toFixed(2)}`;
       document.getElementById('kpi-stop').innerText = `Step ${data.frontier.optimal_stop_step}`;
       document.getElementById('kpi-roci').innerText = `ROCI: ${data.frontier.roci.toFixed(4)} / $`;
-      document.getElementById('kpi-carbon').innerText = `${data.environmental.projected_additional.carbon_emissions_kg} kg`;
-      document.getElementById('kpi-energy').innerText = `Energy: ${data.environmental.projected_additional.energy_kwh} kWh`;
+      if (data.economics) {
+        document.getElementById('kpi-mc').innerText = `$${data.economics.marginal_cost_per_001_loss_usd.toFixed(2)}`;
+        document.getElementById('kpi-esc').innerText = `Escalation: ${data.economics.cost_escalation_factor}x early`;
+        document.getElementById('opp-text').innerText = data.economics.opportunity_equivalent;
+      }
+      const horizonVal = document.getElementById('rng-horizon').value;
+      document.getElementById('kpi-carbon-inline').innerText = `${horizonVal} steps · ${data.environmental.projected_additional.carbon_emissions_kg} kg CO₂`;
+      document.getElementById('best-ckpt-label').innerText = `Best Checkpoint: Step ${data.best_checkpoint_step ?? '--'}`;
 
-      // Findings
+      const sGrid = document.getElementById('strategy-grid');
+      sGrid.innerHTML = '';
+      if (data.counterfactuals && data.counterfactuals.strategies) {
+        data.counterfactuals.strategies.forEach(s => {
+          const card = document.createElement('div');
+          card.className = `strategy-card ${s.recommended ? 'recommended' : ''}`;
+          card.innerHTML = `
+            <div class="strategy-head">
+              <span class="strategy-name">${s.label}</span>
+              ${s.recommended ? '<span class="rec-pill">RECOMMENDED</span>' : ''}
+            </div>
+            <div class="strategy-stats tabular-nums">
+              <div><span class="stat-k">Gain:</span> ${s.expected_gain.toFixed(4)}</div>
+              <div><span class="stat-k">Cost:</span> $${s.marginal_cost_usd.toFixed(2)}</div>
+              <div><span class="stat-k">CO₂:</span> ${s.marginal_co2_grams.toFixed(1)}g</div>
+              <div><span class="stat-k">Gain/$:</span> ${s.efficiency_score.toFixed(4)}</div>
+            </div>
+            <div class="strategy-desc">${s.rationale}</div>
+          `;
+          sGrid.appendChild(card);
+        });
+      }
+
       const list = document.getElementById('findings-list');
       list.innerHTML = '';
       if (!data.health.findings || data.health.findings.length === 0) {
-        list.innerHTML = '<li class="finding-item" style="border-left-color:var(--green)">Healthy training dynamics. No loss spikes or overfitting detected.</li>';
+        list.innerHTML = '<li class="finding finding-HEALTHY">Healthy training dynamics. No loss spikes or overfitting detected.</li>';
       } else {
         data.health.findings.forEach(f => {
           const li = document.createElement('li');
-          li.className = `finding-item finding-${f.severity}`;
-          li.innerHTML = `<strong>${f.title}</strong>: ${f.detail}<br><span style="color:var(--text-muted); font-size:12px;">Mitigation: ${f.mitigation}</span>`;
+          li.className = `finding finding-${f.severity}`;
+          li.innerHTML = `<strong>${f.title}</strong> — ${f.detail}<div style="color:var(--text-secondary); margin-top:3px;">Mitigation: ${f.mitigation}</div>`;
           list.appendChild(li);
         });
       }
 
       renderChart(data);
+      renderFrontierTable(data);
+      renderIntegrations(data);
+    }
+
+    function renderFrontierTable(data) {
+      const body = document.getElementById('frontier-body');
+      if (!body || !data.frontier || !data.frontier.curve) return;
+      body.innerHTML = '';
+      const curve = data.frontier.curve;
+      // Sample ~6 evenly spaced milestones plus any optimal stop point
+      const picks = [];
+      const stride = Math.max(1, Math.floor(curve.length / 5));
+      curve.forEach((pt, idx) => {
+        if (pt.is_optimal || idx === 0 || idx === curve.length - 1 || idx % stride === 0) {
+          picks.push(pt);
+        }
+      });
+      picks.slice(0, 7).forEach(pt => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="num">Step ${pt.step}</td>
+          <td class="num">${pt.projected.toFixed(4)}</td>
+          <td class="num">$${pt.cost.toFixed(2)}</td>
+          <td>${pt.is_optimal ? '<span class="decision-pill pill-CONTINUE">OPTIMAL_STOP</span>' : '<span class="tag">FORECAST</span>'}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function renderIntegrations(data) {
+      const gpus = document.getElementById('rng-gpus').value;
+      const cost = parseFloat(document.getElementById('rng-cost').value).toFixed(2);
+      const horizon = document.getElementById('rng-horizon').value;
+
+      const hf = document.getElementById('code-hf');
+      if (hf) {
+        hf.innerText = `from thumb_ai import ThumbAICallback\n\ntrainer = Trainer(\n  model=model,\n  args=training_args,\n  callbacks=[ThumbAICallback(\n    horizon_steps=${horizon},\n    gpu_cost_per_hour=${cost},\n    num_gpus=${gpus},\n    auto_stop=True\n  )]\n)`;
+      }
+      const pt = document.getElementById('code-pt');
+      if (pt) {
+        pt.innerText = `from thumb_ai import ThumbAITracker, ComputeProfile\n\ntracker = ThumbAITracker(ComputeProfile(\n  cost_per_gpu_hour=${cost}, num_gpus=${gpus}\n))\n# inside training loop:\nrec = tracker.log(step=step, train_loss=loss, val_loss=val_loss)\nif rec and rec.action.value == "STOP":\n  break`;
+      }
+      const cli = document.getElementById('code-cli');
+      if (cli) {
+        cli.innerText = `thumb-ai watch train.jsonl \\\n  --interval 5.0 \\\n  --webhook https://hooks.slack.com/... \\\n  --receipt audit_receipt.json`;
+      }
+      const alertBox = document.getElementById('alert-preview');
+      if (alertBox && data) {
+        const receipt = {
+          run_name: scenarioLabels[currentScenario] || currentScenario,
+          step: data.trajectory_data ? data.trajectory_data.steps[data.trajectory_data.steps.length - 1] : 0,
+          decision: data.decision,
+          regime: data.regime ? data.regime.current : 'UNKNOWN',
+          headline: data.headline,
+          expected_gain: data.tcv.expected_gain,
+          expected_cost_usd: data.tcv.expected_cost_usd,
+          best_checkpoint_step: data.best_checkpoint_step,
+          suggested_action: data.suggested_action
+        };
+        alertBox.innerText = JSON.stringify(receipt, null, 2);
+      }
+    }
+
+    async function askCopilot(presetQuestion) {
+      if (isGuestMode) { alert('Guest Mode: Sign in to use Gemini AI Co-Pilot.'); return; }
+      if (!currentData) return;
+      const inp = document.getElementById('inp-copilot');
+      const out = document.getElementById('copilot-output');
+      const btn = document.getElementById('btn-ask-copilot');
+      const question = presetQuestion || inp.value.trim() || 'Diagnose this training run and give concrete next steps.';
+      if (presetQuestion) inp.value = presetQuestion;
+
+      btn.disabled = true;
+      btn.innerText = 'Analyzing...';
+      out.innerText = '// Querying Gemini Co-Pilot with live telemetry...';
+
+      try {
+        const res = await fetch('/api/copilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ telemetry: currentData, question })
+        }).then(r => r.json());
+        if (res.status === 'success') {
+          out.innerText = res.answer;
+        } else {
+          out.innerText = `Error: ${res.message || 'Copilot request failed'}`;
+        }
+      } catch (e) {
+        out.innerText = `Request error: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Ask Gemini';
+      }
+    }
+
+    function copyCode(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      navigator.clipboard.writeText(el.innerText);
     }
 
     function renderChart(data) {
@@ -412,90 +1913,122 @@
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
 
+      const isDark = document.documentElement.classList.contains('dark');
       const w = rect.width;
       const h = rect.height;
-      const padL = 60, padR = 40, padT = 30, padB = 40;
+      const padL = 48, padR = 16, padT = 18, padB = 26;
 
       ctx.clearRect(0, 0, w, h);
 
       const histSteps = data.trajectory_data.steps;
-      const histLoss = data.trajectory_data.val_loss.map((v, i) => v !== null ? v : data.trajectory_data.train_loss[i]);
+      const valLoss = data.trajectory_data.val_loss.map((v, i) => v !== null ? v : data.trajectory_data.train_loss[i]);
+      const trainLoss = data.trajectory_data.train_loss;
       const ci = data.frontier.confidence_interval;
 
+      const isLogY = document.getElementById('chk-log-y').checked;
       const allSteps = [...histSteps, ...(ci ? ci.steps : [])];
-      const allVals = [...histLoss, ...(ci ? [...ci.median, ...ci.upper_95, ...ci.lower_95] : [])];
+      const allVals = [...valLoss, ...(ci ? [...ci.median, ...ci.upper_95, ...ci.lower_95] : [])].filter(v => v !== null);
 
+      const safeLog = v => Math.log10(Math.max(v, 1e-5));
       const minX = Math.min(...allSteps);
       const maxX = Math.max(...allSteps);
-      const minY = Math.max(0, Math.min(...allVals) * 0.9);
-      const maxY = Math.max(...allVals) * 1.1;
+      const minY = isLogY ? Math.min(...allVals.map(safeLog)) - 0.05 : Math.max(0, Math.min(...allVals) * 0.9);
+      const maxY = isLogY ? Math.max(...allVals.map(safeLog)) + 0.05 : Math.max(...allVals) * 1.08;
 
-      const toX = s => padL + ((s - minX) / (maxX - minX)) * (w - padL - padR);
-      const toY = v => padT + (1 - (v - minY) / (maxY - minY)) * (h - padT - padB);
+      const toX = s => padL + ((s - minX) / Math.max(maxX - minX, 1)) * (w - padL - padR);
+      const toY = v => {
+        const val = isLogY ? safeLog(v) : v;
+        return padT + (1 - (val - minY) / Math.max(maxY - minY, 1e-6)) * (h - padT - padB);
+      };
 
-      // Draw Grid
-      ctx.strokeStyle = '#1e293b';
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.08)';
       ctx.lineWidth = 1;
-      for (let i = 0; i <= 5; i++) {
-        const y = padT + (i / 5) * (h - padT - padB);
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (i / 4) * (h - padT - padB);
         ctx.beginPath();
         ctx.moveTo(padL, y);
         ctx.lineTo(w - padR, y);
         ctx.stroke();
 
-        const v = maxY - (i / 5) * (maxY - minY);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '11px sans-serif';
-        ctx.fillText(v.toFixed(2), 15, y + 4);
+        const rawV = maxY - (i / 4) * (maxY - minY);
+        const labelV = isLogY ? Math.pow(10, rawV) : rawV;
+        ctx.fillStyle = '#71717a';
+        ctx.font = '10.5px "JetBrains Mono", monospace';
+        ctx.fillText(labelV < 0.1 ? labelV.toFixed(3) : labelV.toFixed(2), 6, y + 4);
       }
 
-      // Draw Confidence Band (95%)
+      for (let i = 0; i <= 4; i++) {
+        const s = Math.round(minX + (i / 4) * (maxX - minX));
+        ctx.fillStyle = '#71717a';
+        ctx.font = '10.5px "JetBrains Mono", monospace';
+        ctx.fillText(String(s), toX(s) - 12, h - 7);
+      }
+
       if (ci && ci.steps.length > 0) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
         ctx.beginPath();
         ctx.moveTo(toX(ci.steps[0]), toY(ci.upper_95[0]));
-        for (let i = 1; i < ci.steps.length; i++) {
-          ctx.lineTo(toX(ci.steps[i]), toY(ci.upper_95[i]));
-        }
-        for (let i = ci.steps.length - 1; i >= 0; i--) {
-          ctx.lineTo(toX(ci.steps[i]), toY(ci.lower_95[i]));
-        }
+        for (let i = 1; i < ci.steps.length; i++) ctx.lineTo(toX(ci.steps[i]), toY(ci.upper_95[i]));
+        for (let i = ci.steps.length - 1; i >= 0; i--) ctx.lineTo(toX(ci.steps[i]), toY(ci.lower_95[i]));
         ctx.closePath();
         ctx.fill();
 
-        // Projected Median Line
         ctx.strokeStyle = '#38bdf8';
         ctx.setLineDash([5, 5]);
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(toX(histSteps[histSteps.length - 1]), toY(histLoss[histLoss.length - 1]));
-        for (let i = 0; i < ci.steps.length; i++) {
-          ctx.lineTo(toX(ci.steps[i]), toY(ci.median[i]));
-        }
+        ctx.moveTo(toX(histSteps[histSteps.length - 1]), toY(valLoss[valLoss.length - 1]));
+        for (let i = 0; i < ci.steps.length; i++) ctx.lineTo(toX(ci.steps[i]), toY(ci.median[i]));
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
-      // Draw Historical Loss Line
-      ctx.strokeStyle = '#10b981';
+      if (trainLoss && trainLoss.some(v => v !== null)) {
+        ctx.strokeStyle = isDark ? 'rgba(161, 161, 170, 0.45)' : 'rgba(82, 82, 91, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < histSteps.length; i++) {
+          if (trainLoss[i] === null) continue;
+          const x = toX(histSteps[i]), y = toY(trainLoss[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      chartPointsMeta = [];
+      ctx.strokeStyle = isDark ? '#34d399' : '#059669';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       for (let i = 0; i < histSteps.length; i++) {
-        const x = toX(histSteps[i]);
-        const y = toY(histLoss[i]);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const x = toX(histSteps[i]), y = toY(valLoss[i]);
+        chartPointsMeta.push({ x, y, step: histSteps[i], val: valLoss[i], train: trainLoss[i], kind: 'Observed' });
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
-      // Optimal Stop Marker
+      if (ci && ci.steps.length > 0) {
+        for (let i = 0; i < ci.steps.length; i++) {
+          chartPointsMeta.push({
+            x: toX(ci.steps[i]),
+            y: toY(ci.median[i]),
+            step: ci.steps[i],
+            val: ci.median[i],
+            lower: ci.lower_95[i],
+            upper: ci.upper_95[i],
+            kind: 'Projected'
+          });
+        }
+      }
+
       if (data.frontier.optimal_stop_step) {
         const optX = toX(data.frontier.optimal_stop_step);
-        ctx.strokeStyle = '#f59e0b';
+        ctx.strokeStyle = '#fbbf24';
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -504,46 +2037,60 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#f59e0b';
-        ctx.font = '10px sans-serif';
-        ctx.fillText(`Optimal Stop: ${data.frontier.optimal_stop_step}`, optX + 4, padT + 14);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '10.5px "JetBrains Mono", monospace';
+        ctx.fillText(`Optimal Stop: ${data.frontier.optimal_stop_step}`, Math.min(optX + 6, w - 135), padT + 12);
       }
-
-      // Legend
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(w - 240, 10, 10, 10);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px sans-serif';
-      ctx.fillText('Historical Loss', w - 225, 19);
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(w - 140, 10, 10, 10);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText('Projected (95% CI)', w - 125, 19);
     }
 
-    function exportReport() {
-      if (!currentData) return;
-      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `thumb_ai_report_${Date.now()}.json`;
-      a.click();
-    }
+    const chartWrap = document.getElementById('chart-wrap');
+    const tooltip = document.getElementById('chart-tooltip');
+    chartWrap.addEventListener('mousemove', e => {
+      if (!chartPointsMeta.length) return;
+      const rect = chartWrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      let nearest = chartPointsMeta[0];
+      let minDist = Math.abs(mx - nearest.x);
+      for (const pt of chartPointsMeta) {
+        const d = Math.abs(mx - pt.x);
+        if (d < minDist) { minDist = d; nearest = pt; }
+      }
+      if (minDist > 28) { tooltip.style.display = 'none'; return; }
+      tooltip.style.display = 'block';
+      tooltip.style.left = `${Math.min(nearest.x + 12, rect.width - 175)}px`;
+      tooltip.style.top = `${Math.max(10, nearest.y - 38)}px`;
+      if (nearest.kind === 'Projected') {
+        tooltip.innerHTML = `<div><strong>Step ${nearest.step}</strong> (${nearest.kind})</div><div>Median: ${nearest.val.toFixed(4)}</div><div>95% CI: [${nearest.lower.toFixed(3)}, ${nearest.upper.toFixed(3)}]</div>`;
+      } else {
+        tooltip.innerHTML = `<div><strong>Step ${nearest.step}</strong></div><div>Val: ${nearest.val.toFixed(4)}</div>${nearest.train != null ? `<div>Train: ${nearest.train.toFixed(4)}</div>` : ''}`;
+      }
+    });
+    chartWrap.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) processUploadedFile(e.dataTransfer.files[0]);
+    });
 
     function handleFileUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+      if (e.target.files[0]) processUploadedFile(e.target.files[0]);
+    }
+
+    function processUploadedFile(file) {
       const reader = new FileReader();
       reader.onload = evt => {
         const text = evt.target.result;
         try {
-          if (file.name.endsWith('.json')) {
+          if (file.name.endsWith('.jsonl')) {
+            customRecords = text.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+          } else if (file.name.endsWith('.json')) {
             const parsed = JSON.parse(text);
-            customRecords = Array.isArray(parsed) ? parsed : (parsed.points || []);
+            customRecords = Array.isArray(parsed) ? parsed : (parsed.points || parsed.log_history || []);
           } else {
-            // Simple CSV parser
             const lines = text.trim().split('\n');
             const headers = lines[0].split(',').map(h => h.trim());
             customRecords = [];
@@ -554,7 +2101,8 @@
               customRecords.push(row);
             }
           }
-          document.querySelectorAll('.scenario-btns .btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+          document.getElementById('topbar-sub').innerText = `· ${file.name}`;
           updateAnalysis();
         } catch (err) {
           alert('Failed to parse file: ' + err.message);
@@ -563,10 +2111,479 @@
       reader.readAsText(file);
     }
 
-    // Initialize
+    function onFleetBudgetChange() {
+      const b = parseFloat(document.getElementById('rng-fleet-budget').value);
+      document.getElementById('val-fleet-budget').innerText = `$${b.toFixed(2)}`;
+      loadFleet();
+    }
+
+    let lastFleetData = null;
+
+    async function loadFleet() {
+      const budget = document.getElementById('rng-fleet-budget').value;
+      const res = await fetch(`/api/fleet?budget=${budget}`).then(r => r.json());
+      lastFleetData = res;
+      fleetLoaded = true;
+      document.getElementById('fl-freed').innerText = `$${res.freed_budget_usd.toFixed(2)}`;
+      document.getElementById('fl-counts').innerText = `${res.runs_stopped} / ${res.runs_boosted}`;
+      document.getElementById('fl-gain').innerText = res.expected_portfolio_gain.toFixed(4);
+      document.getElementById('fl-total').innerText = `$${res.total_budget_usd.toFixed(2)}`;
+
+      const body = document.getElementById('fleet-body');
+      body.innerHTML = '';
+      res.allocations.forEach(a => {
+        const badgeClass = a.allocation_action === 'BOOST' ? 'pill-CONTINUE' : a.allocation_action === 'REALLOCATE' ? 'pill-STOP' : 'pill-ADJUST_LR';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:600">${a.run_name}</td>
+          <td><span class="regime-pill">${a.regime}</span></td>
+          <td><span class="decision-pill ${badgeClass}">${a.allocation_action}</span></td>
+          <td class="num">${a.gain_per_dollar.toFixed(4)}</td>
+          <td class="num">${a.budget_share_pct}%</td>
+          <td class="num" style="color:var(--accent); font-weight:600">$${a.assigned_budget_usd.toFixed(2)}</td>
+          <td style="color:var(--text-secondary); font-size:12px;">${a.rationale}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function exportFleetPlan() {
+      if (!lastFleetData) return;
+      const blob = new Blob([JSON.stringify(lastFleetData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thumb_ai_fleet_plan_${Date.now()}.json`;
+      a.click();
+    }
+
+    async function loadCompare() {
+      const [compRes, hwRes] = await Promise.all([
+        fetch('/api/compare').then(r => r.json()),
+        fetch('/api/hardware').then(r => r.json())
+      ]);
+      compareLoaded = true;
+
+      const body = document.getElementById('compare-body');
+      body.innerHTML = '';
+      (compRes.runs || []).forEach(r => {
+        const pillClass = `pill-${r.decision}`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:600">${r.name}</td>
+          <td><span class="regime-pill">${r.regime}</span></td>
+          <td><span class="decision-pill ${pillClass}">${r.decision}</span></td>
+          <td class="num">${r.normalized_tcv.toFixed(2)}</td>
+          <td class="num">${r.current_loss.toFixed(4)}</td>
+          <td class="num">${r.expected_gain.toFixed(4)}</td>
+          <td class="num">$${r.cost_per_001.toFixed(2)}</td>
+          <td class="num">Step ${r.optimal_stop_step}</td>
+        `;
+        body.appendChild(tr);
+      });
+
+      const hwBody = document.getElementById('hw-body');
+      hwBody.innerHTML = '';
+      (hwRes.hardware || []).forEach(h => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:600">${h.name}</td>
+          <td class="num">${h.tdp} W</td>
+          <td class="num">${h.tflops}</td>
+          <td class="num">${h.memory} GB</td>
+          <td class="num" style="color:var(--accent)">$${h.cost.toFixed(2)}/hr</td>
+        `;
+        hwBody.appendChild(tr);
+      });
+
+      renderCompareChart(compRes.runs || []);
+    }
+
+    function renderCompareChart(runs) {
+      const canvas = document.getElementById('compare-chart');
+      if (!canvas || !runs.length) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width, h = rect.height;
+      const padL = 44, padR = 16, padT = 18, padB = 26;
+      ctx.clearRect(0, 0, w, h);
+
+      const allVals = runs.flatMap(r => r.losses.filter(v => v !== null));
+      const minY = Math.max(0, Math.min(...allVals) * 0.9);
+      const maxY = Math.max(...allVals) * 1.05;
+      const colors = ['#34d399', '#38bdf8', '#fbbf24', '#fb7185'];
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (i / 4) * (h - padT - padB);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        const v = maxY - (i / 4) * (maxY - minY);
+        ctx.fillStyle = '#71717a';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(v.toFixed(2), 6, y + 4);
+      }
+
+      runs.forEach((r, idx) => {
+        const col = colors[idx % colors.length];
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const n = r.losses.length;
+        r.losses.forEach((v, i) => {
+          const x = padL + (i / Math.max(n - 1, 1)) * (w - padL - padR);
+          const y = padT + (1 - (v - minY) / Math.max(maxY - minY, 1e-6)) * (h - padT - padB);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = col;
+        ctx.fillRect(padL + idx * 165, 6, 8, 8);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(r.name, padL + idx * 165 + 12, 14);
+      });
+    }
+
+    async function sendTestAlert() {
+      const url = document.getElementById('inp-webhook').value.trim();
+      const statusEl = document.getElementById('webhook-status');
+      statusEl.innerText = '// Generating Slack/Discord payload...';
+      const res = await fetch('/api/alert-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ webhook_url: url, scenario: currentScenario })
+      }).then(r => r.json());
+      if (res.status === 'success') {
+        statusEl.innerText = url
+          ? (res.delivered ? '✓ Webhook delivered (HTTP 2xx)' : '✗ Webhook delivery failed (check URL); preview updated below.')
+          : '✓ Formatted Slack/Discord payload preview generated below (enter a webhook URL to POST live).';
+        document.getElementById('alert-preview').innerText = JSON.stringify(res.slack_message, null, 2);
+      } else {
+        statusEl.innerText = `Error: ${res.message}`;
+      }
+    }
+
+    async function loadBenchmark() {
+      const res = await fetch('/api/benchmark').then(r => r.json());
+      benchmarkLoaded = true;
+      document.getElementById('bm-saved').innerText = `${res.avg_compute_saved_pct}%`;
+      document.getElementById('bm-cost').innerText = `$${res.total_cost_saved_usd}`;
+      document.getElementById('bm-co2').innerText = `${res.total_co2_saved_grams}g`;
+      document.getElementById('bm-regret').innerText = `${res.avg_tcv_regret.toFixed(4)}`;
+
+      const body = document.getElementById('bench-body');
+      body.innerHTML = '';
+      res.scenarios.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td class="num">${s.total_steps}</td>
+          <td class="num">${s.tcv_stop_step}</td>
+          <td class="num">${s.patience_stop_step}</td>
+          <td class="num" style="color:var(--accent)">${s.compute_saved_pct}%</td>
+          <td class="num">$${s.cost_saved_usd.toFixed(2)}</td>
+          <td class="num">${s.tcv_regret.toFixed(4)}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    let simTimer = null;
+    let simFullRecords = [];
+    let simCursor = 0;
+
+    function stopLiveSim() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      const btn = document.getElementById('btn-live-sim');
+      if (btn) btn.innerText = '▶ Replay Run';
+      const badge = document.getElementById('sim-badge');
+      if (badge) badge.classList.remove('running');
+    }
+
+    async function toggleLiveSim() {
+      if (simTimer) {
+        stopLiveSim();
+        return;
+      }
+      if (!currentData || !currentData.trajectory_data) return;
+
+      const td = currentData.trajectory_data;
+      simFullRecords = td.steps.map((s, i) => ({
+        step: s,
+        train_loss: td.train_loss[i],
+        val_loss: td.val_loss[i]
+      }));
+      if (simFullRecords.length < 4) return;
+
+      simCursor = 4;
+      document.getElementById('btn-live-sim').innerText = '⏸ Pause Sim';
+      const badge = document.getElementById('sim-badge');
+      badge.classList.add('running');
+
+      const stepTick = async () => {
+        if (simCursor > simFullRecords.length) {
+          stopLiveSim();
+          return;
+        }
+        const slice = simFullRecords.slice(0, simCursor);
+        badge.innerText = `LIVE_SIM // STEP ${slice[slice.length - 1].step} (${simCursor}/${simFullRecords.length})`;
+
+        const gpus = document.getElementById('rng-gpus').value;
+        const cost = document.getElementById('rng-cost').value;
+        const horizon = document.getElementById('rng-horizon').value;
+        const hw = document.getElementById('sel-hw').value;
+        const region = document.getElementById('sel-region').value;
+        const maxBudget = document.getElementById('inp-budget').value;
+        const metric = document.getElementById('sel-metric').value;
+
+        try {
+          const res = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              records: slice,
+              horizon: parseInt(horizon),
+              gpu_cost: parseFloat(cost),
+              num_gpus: parseInt(gpus),
+              hardware: hw,
+              region: region,
+              max_budget: maxBudget ? parseFloat(maxBudget) : null,
+              metric: metric
+            })
+          }).then(r => r.json());
+
+          currentData = res;
+          renderDashboard(res);
+
+          // Auto-halt simulation if Thumb-AI triggers STOP or CHECKPOINT_NOW
+          if (simCursor >= 5 && (res.decision === 'STOP' || res.decision === 'CHECKPOINT_NOW')) {
+            badge.innerText = `HALTED @ STEP ${slice[slice.length - 1].step} (${res.decision})`;
+            if (simTimer) {
+              clearInterval(simTimer);
+              simTimer = null;
+            }
+            document.getElementById('btn-live-sim').innerText = '▶ Replay Sim';
+            return;
+          }
+        } catch (e) {
+          stopLiveSim();
+          return;
+        }
+        simCursor++;
+      };
+
+      await stepTick();
+      if (simCursor <= simFullRecords.length) {
+        simTimer = setInterval(stepTick, 650);
+      }
+    }
+
+    function exportReport() {
+      if (isGuestMode) { alert('Guest Mode: Sign in to export JSON reports.'); return; }
+      if (!currentData) return;
+      const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thumb_ai_report_${Date.now()}.json`;
+      a.click();
+    }
+
+    let isGuestMode = true;
+
+    window.addEventListener('resize', () => { if (currentData) renderChart(currentData); });
     window.addEventListener('load', () => {
-      loadScenario('llama');
+      const savedUser = localStorage.getItem('thumb_ai_user');
+      if (savedUser) {
+        try {
+          const u = JSON.parse(savedUser);
+          enterDashboard(`${u.name} // ${u.workspace}`, false, true);
+        } catch (e) {
+          showLanding();
+        }
+      } else {
+        showLanding();
+      }
     });
+
+    function showLanding() {
+      document.getElementById('landing-page').style.display = 'block';
+      document.getElementById('dashboard-shell').style.display = 'none';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value.trim();
+      const email = document.getElementById('login-email').value.trim();
+      const workspace = document.getElementById('login-workspace').value.trim();
+      localStorage.setItem('thumb_ai_user', JSON.stringify({ name, email, workspace }));
+      enterDashboard(`${name} // ${workspace}`, false);
+    }
+
+    function enterGuest() {
+      localStorage.removeItem('thumb_ai_user');
+      enterDashboard('GUEST (LIMITED)', true);
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('thumb_ai_user');
+      showLanding();
+    }
+
+    function applyAccessMode() {
+      const dropZone = document.getElementById('drop-zone');
+      const copilotBtn = document.getElementById('btn-ask-copilot');
+      const copilotInp = document.getElementById('inp-copilot');
+      const copilotOut = document.getElementById('copilot-output');
+      const exportBtn = document.getElementById('btn-export-json');
+      const fleetGate = document.getElementById('fleet-lock-gate');
+      const fleetContent = document.getElementById('fleet-content');
+
+      if (isGuestMode) {
+        if (dropZone) {
+          dropZone.style.opacity = '0.5';
+          dropZone.onclick = () => alert('Guest Mode: Sign in on the Landing Page to upload custom logs.');
+        }
+        if (copilotBtn) copilotBtn.disabled = true;
+        if (copilotInp) { copilotInp.disabled = true; copilotInp.placeholder = 'Sign in to unlock Gemini Co-Pilot...'; }
+        if (copilotOut) copilotOut.innerText = '// GUEST MODE: Sign in to your workspace to unlock Gemini 3.5 Flash Lite AI Co-Pilot.';
+        if (exportBtn) exportBtn.style.opacity = '0.5';
+        if (fleetGate) fleetGate.style.display = 'flex';
+        if (fleetContent) fleetContent.style.display = 'none';
+      } else {
+        if (dropZone) {
+          dropZone.style.opacity = '1';
+          dropZone.onclick = () => document.getElementById('file-input').click();
+        }
+        if (copilotBtn) copilotBtn.disabled = false;
+        if (copilotInp) { copilotInp.disabled = false; copilotInp.placeholder = 'Ask Gemini Co-Pilot...'; }
+        if (copilotOut && copilotOut.innerText.startsWith('// GUEST MODE')) {
+          copilotOut.innerText = 'Click a quick prompt or ask a question for Gemini recommendations grounded in live telemetry.';
+        }
+        if (exportBtn) exportBtn.style.opacity = '1';
+        if (fleetGate) fleetGate.style.display = 'none';
+        if (fleetContent) fleetContent.style.display = 'block';
+      }
+    }
+
+    function enterDashboard(label, guest = true, skipTourCheck = false) {
+      isGuestMode = guest;
+      document.getElementById('landing-page').style.display = 'none';
+      document.getElementById('dashboard-shell').style.display = 'grid';
+      const pill = document.getElementById('user-session-pill');
+      if (pill) pill.innerText = label || 'GUEST (LIMITED)';
+      applyAccessMode();
+      loadScenario(currentScenario);
+      if (!skipTourCheck && !localStorage.getItem('thumb_ai_tour_done')) {
+        setTimeout(() => startTour(0), 500);
+      }
+    }
+
+    // Interactive New-User Tutorial Tour
+    const tourSteps = [
+      {
+        view: 'studio',
+        targetId: 'tour-source',
+        title: '1. Pick or Upload a Training Run',
+        body: 'Start by clicking a sample scenario (like Llama 3 or ViT Overfit) to see how Thumb-AI reacts, or drag & drop your own CSV, JSON, or JSONL training log.'
+      },
+      {
+        view: 'studio',
+        targetId: 'tour-compute',
+        title: '2. Set Your GPU & Cost Profile',
+        body: 'Choose your accelerator (H100, A100, RTX 4090), GPU count, hourly rate, and how many future steps (Horizon) you want to evaluate.'
+      },
+      {
+        view: 'studio',
+        targetId: 'decision-banner',
+        title: '3. Read the Recommendation & TCV Score',
+        body: 'Thumb-AI tells you whether to CONTINUE, STOP, CHECKPOINT_NOW, or ADJUST_LR. A TCV Score near 1.00 means continuing is worth the GPU cost; near 0.00 means stop.'
+      },
+      {
+        view: 'studio',
+        targetId: 'tour-strategies',
+        title: '4. Compare Counterfactual Strategies',
+        body: 'See exact Gain, Dollar Cost, and CO₂ for three options side-by-side: Continue As-Is, Trigger LR Cooldown Now, or Stop & Deploy Best Checkpoint.'
+      },
+      {
+        view: 'fleet',
+        targetId: 'tab-fleet',
+        title: '5. Reallocate Budget Across Runs',
+        body: 'In Fleet Allocator, Thumb-AI automatically stops failing/overfitting runs and shifts their freed GPU dollars to your fastest-improving experiments.'
+      }
+    ];
+    let tourIndex = 0;
+
+    function startTour(idx) {
+      tourIndex = idx;
+      document.getElementById('tour-backdrop').classList.add('open');
+      document.getElementById('tour-card').classList.add('open');
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+      const step = tourSteps[tourIndex];
+      switchView(step.view);
+      const target = document.getElementById(step.targetId);
+      if (target) {
+        target.classList.add('tour-highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      document.getElementById('tour-step-tag').innerText = `Step ${tourIndex + 1} of ${tourSteps.length}`;
+      document.getElementById('tour-title').innerText = step.title;
+      document.getElementById('tour-body').innerText = step.body;
+      document.getElementById('tour-prev').style.display = tourIndex === 0 ? 'none' : 'inline-flex';
+      document.getElementById('tour-next').innerText = tourIndex === tourSteps.length - 1 ? 'Finish' : 'Next';
+    }
+
+    function nextTourStep() {
+      if (tourIndex < tourSteps.length - 1) {
+        tourIndex++;
+        renderTourStep();
+      } else {
+        closeTour();
+      }
+    }
+
+    function prevTourStep() {
+      if (tourIndex > 0) {
+        tourIndex--;
+        renderTourStep();
+      }
+    }
+
+    function closeTour() {
+      document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+      document.getElementById('tour-backdrop').classList.remove('open');
+      document.getElementById('tour-card').classList.remove('open');
+      localStorage.setItem('thumb_ai_tour_done', '1');
+      switchView('studio');
+    }
   </script>
+
+  <!-- Tutorial Overlay -->
+  <div class="tour-backdrop" id="tour-backdrop" onclick="closeTour()"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-label="Thumb-AI Guided Tutorial">
+    <div class="tour-step-tag" id="tour-step-tag">Step 1 of 5</div>
+    <div class="tour-title" id="tour-title">Welcome to Thumb-AI</div>
+    <div class="tour-body" id="tour-body"></div>
+    <div class="tour-footer">
+      <button class="btn" onclick="closeTour()">Skip</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="tour-prev" onclick="prevTourStep()">Back</button>
+        <button class="btn btn-accent" id="tour-next" onclick="nextTourStep()">Next</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
