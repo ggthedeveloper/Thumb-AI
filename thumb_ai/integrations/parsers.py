@@ -102,3 +102,76 @@ def load_wandb_history(file_path: Union[str, Path]) -> Trajectory:
             traj.add_point(pt)
 
     return traj
+
+
+def load_jsonl(file_path: Union[str, Path]) -> Trajectory:
+    """
+    Parses newline-delimited JSON (JSONL) training logs (e.g., PyTorch, DeepSpeed,
+    Megatron-LM, Lightning, or custom training scripts) into a Trajectory.
+    """
+    path = Path(file_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"JSONL log file not found: {path}")
+
+    traj = Trajectory()
+    with open(path, "r", encoding="utf-8") as f:
+        for idx, line in enumerate(f):
+            line = line.strip()
+            if not line:
+                continue
+            entry = json.loads(line)
+            step = entry.get("step") or entry.get("global_step") or entry.get("iteration") or (idx + 1)
+            train_loss = entry.get("train_loss") if entry.get("train_loss") is not None else entry.get("loss")
+            val_loss = entry.get("val_loss") if entry.get("val_loss") is not None else entry.get("eval_loss")
+            lr = entry.get("learning_rate") if entry.get("learning_rate") is not None else entry.get("lr")
+            t_sec = entry.get("time_seconds") if entry.get("time_seconds") is not None else entry.get("elapsed")
+            epoch = entry.get("epoch")
+
+            if train_loss is None and val_loss is None:
+                continue
+
+            traj.add_point(
+                TrajectoryPoint(
+                    step=int(step),
+                    epoch=float(epoch) if epoch is not None else None,
+                    train_loss=float(train_loss) if train_loss is not None else None,
+                    val_loss=float(val_loss) if val_loss is not None else None,
+                    learning_rate=float(lr) if lr is not None else None,
+                    time_seconds=float(t_sec) if t_sec is not None else None,
+                )
+            )
+    return traj
+
+
+def load_auto(file_path: Union[str, Path]) -> Trajectory:
+    """
+    Auto-detects log format (Thumb-AI CSV/JSON, HuggingFace trainer_state.json,
+    Weights & Biases CSV, or JSONL) and returns a unified Trajectory.
+    """
+    path = Path(file_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Training log file not found: {path}")
+
+    suffix = path.suffix.lower()
+    if suffix == ".jsonl":
+        return load_jsonl(path)
+
+    if suffix == ".csv":
+        with open(path, "r", encoding="utf-8") as f:
+            header = f.readline()
+        if "_step" in header or "train/loss" in header or "_runtime" in header:
+            return load_wandb_history(path)
+        return Trajectory.from_csv(path)
+
+    if suffix == ".json":
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and "log_history" in data:
+            return load_hf_trainer_state(path)
+        return Trajectory.from_json(path)
+
+    # Fallback: try JSONL then CSV
+    try:
+        return load_jsonl(path)
+    except Exception:
+        return Trajectory.from_csv(path)
