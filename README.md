@@ -14,6 +14,31 @@ Thumb-AI answers the practical, economic question:
 
 ---
 
+## ⚡ What's New in v0.3.0
+
+- 🧭 **Online Regime & CUSUM Change-Point Detection**: Automatically segments noisy runs into `WARMUP`, `SCALING`, `COOLDOWN`, `PLATEAU`, `OVERFITTING`, or `UNSTABLE`.
+- ⚖️ **Counterfactual Strategy Simulator**: Quantifies and ranks **Continue Training As-Is**, **Trigger LR Cooldown Now**, and **Stop & Deploy Best Checkpoint** by Gain, USD Cost, and $\text{CO}_2$.
+- 💰 **Compute Economics & Break-Even Analysis**: Tracks marginal cost per `0.01` ΔLoss (`$/0.01 ΔLoss`), cost escalation vs. early training, and analytical break-even steps.
+- 💼 **Fleet Capital Allocator**: Evaluates concurrent training runs and reallocates GPU budget from overfitting/unstable runs to high-ROI scaling runs (`thumb-ai allocate`).
+- 🤖 **Gemini AI Training Co-Pilot**: Optional `gemini-3.5-flash-lite` integration (`GEMINI_API_KEY` in `.env`) for telemetry-grounded hyperparameter and LR schedule advice.
+- 📊 **Real-Data Stopping Benchmark**: Achieves **48.2% average compute saved** across real Hugging Face (`ViT CIFAR-10`, `DistilBERT CoNLL-03`) and UCI (`Breast Cancer`, `Digits`) training runs.
+- 🔔 **Live Watch & Webhook Alerts**: Stream-monitor training logs (`thumb-ai watch`) with Slack/Discord webhooks and JSON audit receipts.
+
+---
+
+## 🖥️ Studio Screenshots
+
+### Landing Page & Workspace Sign-In
+![Thumb-AI Landing Page and Workspace Sign-In](docs/screenshots/landing-and-auth.png)
+
+### Overview Studio (Real Hugging Face ViT CIFAR-10 Log)
+![Thumb-AI Overview Studio](docs/screenshots/studio-overview.png)
+
+### System Pipeline & Decision Flowchart
+![Thumb-AI System Pipeline and Decision Flowchart](docs/screenshots/architecture-flowchart.png)
+
+---
+
 ## ⚡ Key Highlights
 
 - 📈 **Asymptotic Neural Scaling Models**: Fits multi-parametric neural scaling laws (Asymptotic Power Law with irreducible loss floor $L_\infty$, Exponential Decay, and classic Kaplan/Chinchilla power laws) selected via AIC/BIC.
@@ -91,7 +116,19 @@ thumb-ai compare examples/sample_training.csv examples/llama3_pretrain_7b.csv ex
 # 5. Inspect hardware accelerator profiles and cloud costs
 thumb-ai hardware
 
-# 6. Run synthetic simulations across different training dynamics
+# 6. Compare counterfactual strategies & regime phase
+thumb-ai strategies examples/hf_vit_cifar10.json
+
+# 7. Reallocate shared GPU budget across concurrent runs
+thumb-ai allocate examples/hf_vit_cifar10.json examples/real_mlp_digits_overfit.csv --budget 120
+
+# 8. Run reproducible stopping benchmark on real datasets
+thumb-ai benchmark
+
+# 9. Stream-monitor a live log with Slack/Discord webhook alerts
+thumb-ai watch examples/real_mlp_digits_overfit.csv --once --receipt audit_receipt.json
+
+# 10. Run synthetic simulations across different training dynamics
 thumb-ai simulate --scenario converging
 thumb-ai simulate --scenario overfitting
 thumb-ai simulate --scenario plateau
