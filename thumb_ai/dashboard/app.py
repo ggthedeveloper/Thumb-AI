@@ -417,7 +417,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 body = json.loads(raw_body)
                 telemetry = body.get("telemetry", {})
                 question = body.get("question", "Diagnose this training run and give concrete next steps.")
-                res = GeminiCopilot().analyze(telemetry=telemetry, question=question)
+                role = body.get("role", "engineer")
+                res = GeminiCopilot().analyze(telemetry=telemetry, question=question, role=role)
                 self._send_json(
                     {
                         "status": "success",
