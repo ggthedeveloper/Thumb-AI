@@ -5,7 +5,7 @@ Maximizes useful model improvement per unit of additional computation via
 Training Continuation Value (TCV).
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __author__ = "Gaurav Gautam <ggraipurchor@gmail.com>"
 
 from .trajectory import Trajectory, TrajectoryPoint
@@ -41,9 +41,18 @@ from .diagnostics import (
 from .integrations import (
     ThumbAICallback,
     ThumbAITracker,
+    load_auto,
     load_hf_trainer_state,
+    load_jsonl,
     load_wandb_history,
 )
+from .regime import RegimeDetector, RegimeReport, TrainingRegime
+from .counterfactual import CounterfactualAnalysis, CounterfactualSimulator, StrategyOutcome
+from .alerts import AlertPayload, WebhookAlerter
+from .allocator import FleetAllocationReport, FleetAllocator, RunAllocation
+from .benchmark import BenchmarkScenarioResult, BenchmarkSummary, run_benchmark
+from .copilot import CopilotResponse, GeminiCopilot
+from .economics import ComputeEconomicsAnalyzer, ComputeEconomicsReport
 from .dashboard import run_dashboard
 
 __all__ = [
@@ -76,7 +85,27 @@ __all__ = [
     "TrajectoryHealthReport",
     "ThumbAICallback",
     "ThumbAITracker",
+    "load_auto",
     "load_hf_trainer_state",
+    "load_jsonl",
     "load_wandb_history",
+    "RegimeDetector",
+    "RegimeReport",
+    "TrainingRegime",
+    "CounterfactualAnalysis",
+    "CounterfactualSimulator",
+    "StrategyOutcome",
+    "AlertPayload",
+    "WebhookAlerter",
+    "FleetAllocationReport",
+    "FleetAllocator",
+    "RunAllocation",
+    "CopilotResponse",
+    "GeminiCopilot",
+    "ComputeEconomicsAnalyzer",
+    "ComputeEconomicsReport",
+    "BenchmarkScenarioResult",
+    "BenchmarkSummary",
+    "run_benchmark",
     "run_dashboard",
 ]

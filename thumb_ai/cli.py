@@ -10,12 +10,18 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from .alerts import WebhookAlerter
+from .allocator import FleetAllocator
+from .benchmark import run_benchmark
+from .counterfactual import CounterfactualSimulator
 from .dashboard import run_dashboard
 from .diagnostics import TrajectoryDiagnostics
 from .frontier import FrontierAnalyzer
 from .hardware import HARDWARE_PRESETS, REGIONAL_CARBON_INTENSITY, CarbonTracker
+from .integrations.parsers import load_auto
 from .plot import render_ascii_chart, sparkline
 from .recommendation import Decision, RecommendationEngine
+from .regime import RegimeDetector
 from .tcv import ComputeProfile, TCVCalculator
 from .trajectory import Trajectory, TrajectoryPoint
 
@@ -70,11 +76,7 @@ def _create_synthetic_trajectory(scenario: str = "converging") -> Trajectory:
 
 
 def _load_trajectory(path: Path) -> Trajectory:
-    if not path.is_file():
-        raise FileNotFoundError(f"File not found: {path}")
-    if path.suffix.lower() == ".csv":
-        return Trajectory.from_csv(path)
-    return Trajectory.from_json(path)
+    return load_auto(path)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -122,6 +124,37 @@ def main(argv: Optional[list[str]] = None) -> int:
     # Compare command
     comp_parser = subparsers.add_parser("compare", help="Compare multiple training runs side-by-side")
     comp_parser.add_argument("files", nargs="+", type=Path, help="List of trajectory log files")
+
+    # Strategies (Counterfactual + Regime) command
+    strat_parser = subparsers.add_parser("strategies", help="Evaluate counterfactual strategies & regime phase")
+    strat_parser.add_argument("file", type=Path, help="Path to training logs (CSV, JSON, JSONL, WandB, HF)")
+    strat_parser.add_argument("--metric", default="val_loss", help="Metric key to evaluate (default: val_loss)")
+    strat_parser.add_argument("--horizon", type=int, default=500, help="Future steps horizon (default: 500)")
+    strat_parser.add_argument("--gpu-cost", type=float, default=2.50, help="Dollar cost per GPU hour")
+    strat_parser.add_argument("--num-gpus", type=int, default=1, help="Number of accelerator devices")
+    strat_parser.add_argument("--hardware", default="NVIDIA A100 SXM4 80GB", help="Hardware accelerator name")
+    strat_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # Benchmark command
+    bench_parser = subparsers.add_parser("benchmark", help="Run TCV vs Patience/Full-Run benchmark suite")
+    bench_parser.add_argument("--gpu-cost", type=float, default=2.50, help="Dollar cost per GPU hour")
+    bench_parser.add_argument("--num-gpus", type=int, default=8, help="Number of GPUs simulated")
+    bench_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # Allocate command (Fleet Capital Allocator)
+    alloc_parser = subparsers.add_parser("allocate", help="Reallocate shared GPU budget across concurrent runs")
+    alloc_parser.add_argument("files", nargs="+", type=Path, help="List of concurrent run log files")
+    alloc_parser.add_argument("--budget", type=float, default=100.0, help="Total shared GPU budget in USD")
+    alloc_parser.add_argument("--horizon", type=int, default=500, help="Evaluation horizon steps")
+    alloc_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # Watch command
+    watch_parser = subparsers.add_parser("watch", help="Stream-monitor a live training log file")
+    watch_parser.add_argument("file", type=Path, help="Path to live training log file")
+    watch_parser.add_argument("--interval", type=float, default=2.0, help="Polling interval in seconds")
+    watch_parser.add_argument("--once", action="store_true", help="Evaluate once and exit (useful for CI/hooks)")
+    watch_parser.add_argument("--webhook", default=None, help="Slack/Discord/HTTP webhook URL for STOP alerts")
+    watch_parser.add_argument("--receipt", type=Path, default=None, help="Write JSON audit receipt on STOP")
 
     # Dashboard command
     dash_parser = subparsers.add_parser("dashboard", help="Launch interactive web studio")
@@ -238,6 +271,184 @@ def main(argv: Optional[list[str]] = None) -> int:
                 print(f"{f.name[:22]:<24} Error: {e}")
         print("─" * 84 + "\n")
         return 0
+
+    if args.command == "strategies":
+        try:
+            traj = _load_trajectory(args.file)
+        except Exception as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        profile = ComputeProfile(
+            hardware_name=args.hardware,
+            cost_per_gpu_hour=args.gpu_cost,
+            num_gpus=args.num_gpus,
+        )
+        regime_rep = RegimeDetector().detect(traj, metric_key=args.metric)
+        cf = CounterfactualSimulator(profile).simulate(traj, horizon_steps=args.horizon, metric_key=args.metric)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "regime": regime_rep.current_regime.value,
+                        "scaling_start_step": regime_rep.scaling_start_step,
+                        "change_points": regime_rep.change_points,
+                        "best_strategy": cf.best_strategy,
+                        "strategies": [
+                            {
+                                "id": s.strategy_id,
+                                "label": s.label,
+                                "projected_metric": s.projected_metric,
+                                "expected_gain": s.expected_gain,
+                                "marginal_cost_usd": s.marginal_cost_usd,
+                                "marginal_co2_grams": s.marginal_co2_grams,
+                                "efficiency_score": s.efficiency_score,
+                                "recommended": s.recommended,
+                                "rationale": s.rationale,
+                            }
+                            for s in cf.strategies
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        print(f"\n🧭 Regime: [{regime_rep.current_regime.value}] (Scaling starts @ step {regime_rep.scaling_start_step})")
+        print(f"   {regime_rep.summary}")
+        print(f"\n{'Strategy':<34} {'Gain':<10} {'Cost ($)':<10} {'CO2 (g)':<10} {'Gain/$':<10} {'Pick'}")
+        print("─" * 84)
+        for s in cf.strategies:
+            pick = "★ BEST" if s.recommended else ""
+            print(
+                f"{s.label:<34} {s.expected_gain:<10.4f} ${s.marginal_cost_usd:<9.2f} "
+                f"{s.marginal_co2_grams:<10.1f} {s.efficiency_score:<10.4f} {pick}"
+            )
+        print("─" * 84 + "\n")
+        return 0
+
+    if args.command == "benchmark":
+        summary = run_benchmark(gpu_cost_per_hour=args.gpu_cost, num_gpus=args.num_gpus)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "avg_compute_saved_pct": summary.avg_compute_saved_pct,
+                        "total_cost_saved_usd": summary.total_cost_saved_usd,
+                        "total_co2_saved_grams": summary.total_co2_saved_grams,
+                        "avg_tcv_regret": summary.avg_tcv_regret,
+                        "avg_patience_regret": summary.avg_patience_regret,
+                        "scenarios": [
+                            {
+                                "scenario": s.scenario_name,
+                                "total_steps": s.total_steps,
+                                "tcv_stop_step": s.tcv_stop_step,
+                                "patience_stop_step": s.patience_stop_step,
+                                "compute_saved_pct": s.compute_saved_pct,
+                                "cost_saved_usd": s.cost_saved_usd,
+                                "tcv_regret": s.tcv_regret,
+                                "patience_regret": s.patience_regret,
+                            }
+                            for s in summary.scenarios
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        print("\n📊 THUMB-AI STOPPING BENCHMARK (TCV vs Patience vs Full-Run)")
+        print("─" * 92)
+        print(f"{'Scenario':<30} {'TCV Stop':<12} {'Patience':<12} {'Saved %':<10} {'Saved $':<10} {'Regret'}")
+        print("─" * 92)
+        for s in summary.scenarios:
+            print(
+                f"{s.scenario_name:<30} {s.tcv_stop_step:<12} {s.patience_stop_step:<12} "
+                f"{s.compute_saved_pct:<9.1f}% ${s.cost_saved_usd:<9.2f} {s.tcv_regret:.4f}"
+            )
+        print("─" * 92)
+        print(
+            f"Average Compute Saved: {summary.avg_compute_saved_pct:.1f}% | "
+            f"Total Saved: ${summary.total_cost_saved_usd:.2f} | "
+            f"CO2 Saved: {summary.total_co2_saved_grams:.1f}g | "
+            f"Avg Regret: {summary.avg_tcv_regret:.4f} (vs Patience {summary.avg_patience_regret:.4f})\n"
+        )
+        return 0
+
+    if args.command == "allocate":
+        runs = {}
+        for f in args.files:
+            try:
+                runs[f.name] = _load_trajectory(f)
+            except Exception as e:
+                print(f"Skipping {f}: {e}", file=sys.stderr)
+        report = FleetAllocator(horizon_steps=args.horizon).allocate(runs, total_budget_usd=args.budget)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "total_budget_usd": report.total_budget_usd,
+                        "freed_budget_usd": report.freed_budget_usd,
+                        "runs_stopped": report.runs_stopped,
+                        "runs_boosted": report.runs_boosted,
+                        "expected_portfolio_gain": report.expected_portfolio_gain,
+                        "allocations": [
+                            {
+                                "run_name": a.run_name,
+                                "regime": a.regime,
+                                "allocation_action": a.allocation_action,
+                                "assigned_budget_usd": a.assigned_budget_usd,
+                                "budget_share_pct": a.budget_share_pct,
+                                "gain_per_dollar": a.gain_per_dollar,
+                                "rationale": a.rationale,
+                            }
+                            for a in report.allocations
+                        ],
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        print(f"\n💼 THUMB-AI FLEET CAPITAL ALLOCATOR (Budget: ${report.total_budget_usd:.2f} | Freed: ${report.freed_budget_usd:.2f})")
+        print("─" * 92)
+        print(f"{'Run':<26} {'Regime':<13} {'Action':<12} {'Gain/$':<10} {'Share %':<10} {'Budget'}")
+        print("─" * 92)
+        for a in report.allocations:
+            print(
+                f"{a.run_name[:24]:<26} {a.regime:<13} {a.allocation_action:<12} "
+                f"{a.gain_per_dollar:<10.4f} {a.budget_share_pct:<9.1f}% ${a.assigned_budget_usd:.2f}"
+            )
+        print("─" * 92 + "\n")
+        return 0
+
+    if args.command == "watch":
+        import time
+
+        alerter = WebhookAlerter(webhook_url=args.webhook, run_name=args.file.name)
+        engine = RecommendationEngine()
+        detector = RegimeDetector()
+        last_len = -1
+        while True:
+            try:
+                traj = _load_trajectory(args.file)
+                if len(traj) != last_len and len(traj) >= 3:
+                    last_len = len(traj)
+                    rec = engine.evaluate(traj)
+                    reg = detector.detect(traj)
+                    print(
+                        f"[Step {traj[-1].step}] Regime={reg.current_regime.value} | "
+                        f"Decision={rec.action.value} | TCV={rec.tcv.normalized_tcv:.2f} | {rec.headline}"
+                    )
+                    if rec.action in (Decision.STOP, Decision.CHECKPOINT_NOW):
+                        payload = alerter.build_payload(traj[-1].step, rec, reg)
+                        if args.receipt:
+                            alerter.write_receipt(payload, args.receipt)
+                        if args.webhook:
+                            alerter.send(payload)
+                        if args.once:
+                            return 0
+            except Exception as e:
+                print(f"[Watch] Waiting for valid log data: {e}", file=sys.stderr)
+            if args.once:
+                return 0
+            time.sleep(args.interval)
 
     # Simulate / Analyze
     if args.command == "simulate":
