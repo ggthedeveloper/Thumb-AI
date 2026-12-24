@@ -20,7 +20,7 @@ Thumb-AI answers the practical, economic question:
 - ⚖️ **Counterfactual Strategy Simulator**: Quantifies and ranks **Continue Training As-Is**, **Trigger LR Cooldown Now**, and **Stop & Deploy Best Checkpoint** by Gain, USD Cost, and $\text{CO}_2$.
 - 💰 **Compute Economics & Break-Even Analysis**: Tracks marginal cost per `0.01` ΔLoss (`$/0.01 ΔLoss`), cost escalation vs. early training, and analytical break-even steps.
 - 💼 **Fleet Capital Allocator**: Evaluates concurrent training runs and reallocates GPU budget from overfitting/unstable runs to high-ROI scaling runs (`thumb-ai allocate`).
-- 🤖 **Gemini AI Training Co-Pilot**: Optional `gemini-3.5-flash-lite` integration (`GEMINI_API_KEY` in `.env`) for telemetry-grounded hyperparameter and LR schedule advice.
+- 🤖 **Gemini AI Training Co-Pilot**: Optional `gemini-3.5-flash-lite` integration (`GEMINI_API_KEY` in `.env`) with role-tailored modes for **Students, Teachers, Researchers, ML Engineers, and Developers** (see [docs/USER_GUIDE_ROLES.md](docs/USER_GUIDE_ROLES.md) and [docs/API_REFERENCE.md](docs/API_REFERENCE.md)).
 - 📊 **Real-Data Stopping Benchmark**: Achieves **48.2% average compute saved** across real Hugging Face (`ViT CIFAR-10`, `DistilBERT CoNLL-03`) and UCI (`Breast Cancer`, `Digits`) training runs.
 - 🔔 **Live Watch & Webhook Alerts**: Stream-monitor training logs (`thumb-ai watch`) with Slack/Discord webhooks and JSON audit receipts.
 
